@@ -25,11 +25,17 @@ public static class DshOverlayNative {
     $logHome = $env:DSH_HOME
     if ([string]::IsNullOrWhiteSpace($logHome)) { $logHome = Join-Path $HOME '.dsh' }
     $errorLog = Join-Path $logHome 'dsh-approval-popup\overlay-error.log'
+    function Redact-Secrets([string]$text) {
+        $text = [regex]::Replace($text, '(?i)sk-[A-Za-z0-9_-]{6,}', 'sk-***')
+        $text = [regex]::Replace($text, '(?i)(authorization\s*:\s*bearer\s+)[^\s]+', '$1***')
+        $text = [regex]::Replace($text, '(?i)(api[_-]?key\s*[=:]\s*)[^\s&]+', '$1***')
+        return $text
+    }
     [System.Windows.Forms.Application]::SetUnhandledExceptionMode([System.Windows.Forms.UnhandledExceptionMode]::CatchException)
     [System.Windows.Forms.Application]::add_ThreadException({
         param($sender, $args)
         try {
-            [IO.File]::AppendAllText($errorLog, "$(Get-Date -Format o)`n$($args.Exception.ToString())`n`n")
+            [IO.File]::AppendAllText($errorLog, "$(Get-Date -Format o)`n$(Redact-Secrets $args.Exception.ToString())`n`n")
         } catch {}
     })
 
@@ -449,7 +455,7 @@ public class DshOverlayForm : Form {
 catch {
     try {
         $fallback = Join-Path $env:USERPROFILE '.dsh\dsh-approval-popup\overlay-error.log'
-        [IO.File]::AppendAllText($fallback, "$(Get-Date -Format o)`n$($_.Exception.ToString())`n`n")
+        [IO.File]::AppendAllText($fallback, "$(Get-Date -Format o)`n$(Redact-Secrets $_.Exception.ToString())`n`n")
     } catch {}
     exit 3
 }

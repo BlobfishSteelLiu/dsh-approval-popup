@@ -176,3 +176,8 @@ powershell.exe -NoProfile -Command "$null = [scriptblock]::Create((Get-Content -
 - **峰谷规则依赖法定节假日表**：当前规则更新于 **2026-11**。国务院每年发布下一年放假安排并包含调休，插件需要每年至少更新一次；未更新时会显示错误的峰/谷时段，可能误导成本判断。当前版本未提供手动覆盖，遇到未覆盖的年份请先按官方定价页核对。
 - **提示音有首次启动延迟**：每次提示音会启动独立的 `powershell.exe`，首次可能延迟几百毫秒；提示音的价值在于和弹窗同时出现，迟半秒会变成“事后响一声”。系统 `SystemSounds` 是零延迟的，但不能自定义音色。
 - **“跟随 DSH”不是实时重绘**：它读取 DSH 背景色亮度来决定审批框深浅色；DSH 运行中切换主题时，已经打开的审批框不会立即重绘，下一次打开才生效。
+
+### API Key 边界
+
+- **不存储**：`DEEPSEEK_API_KEY` 不写入 `settings.json`、`floating.json`、`balance.json`、审批日志或错误日志；`balance.json` 只保存余额数字、币种和时间。
+- **会经过内存、会外发**：key 从 DSH 凭据服务（`DEEPSEEK_API_KEY`）读入内存，只作为 `Authorization: Bearer` 发往 `https://api.deepseek.com/user/balance` 查询余额；不用于其他请求、服务或日志。错误日志对 `sk-...`、`Authorization: Bearer ...` 和 `api_key=...` 做脱敏。
