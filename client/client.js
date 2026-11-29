@@ -97,6 +97,14 @@ window.__ModuleLoader__.load({
 			"settings.floating.hiddenDesc": "DSH 在前台时隐藏悬浮窗",
 			"settings.floating.always": "一律显示",
 			"settings.floating.alwaysDesc": "无论 DSH 是否在前台都显示",
+			"settings.floating.period": "峰谷判断",
+			"settings.floating.periodAuto": "自动",
+			"settings.floating.periodAutoDesc": "按 DSH 定价规则和节假日表",
+			"settings.floating.periodPeak": "强制高峰",
+			"settings.floating.periodPeakDesc": "手动覆盖为高峰",
+			"settings.floating.periodOffpeak": "强制低谷",
+			"settings.floating.periodOffpeakDesc": "手动覆盖为低谷",
+			"settings.floating.periodRule": "峰谷规则更新于 2026-11",
 			"settings.sound.normal": "常规批准提示音",
 			"settings.sound.highRisk": "高危批准提示音",
 			"settings.sound.question": "提问提示音",
@@ -198,6 +206,14 @@ window.__ModuleLoader__.load({
 			"settings.floating.hiddenDesc": "Hide the overlay while DSH is in front",
 			"settings.floating.always": "Always",
 			"settings.floating.alwaysDesc": "Keep the overlay visible even when DSH is in front",
+			"settings.floating.period": "Peak / off-peak",
+			"settings.floating.periodAuto": "Auto",
+			"settings.floating.periodAutoDesc": "Use DSH pricing rules and holidays",
+			"settings.floating.periodPeak": "Force peak",
+			"settings.floating.periodPeakDesc": "Override as peak",
+			"settings.floating.periodOffpeak": "Force off-peak",
+			"settings.floating.periodOffpeakDesc": "Override as off-peak",
+			"settings.floating.periodRule": "Pricing rules updated 2026-11",
 			"settings.sound.normal": "Normal approval sound",
 			"settings.sound.highRisk": "High-risk approval sound",
 			"settings.sound.question": "Question sound",
@@ -835,6 +851,11 @@ window.__ModuleLoader__.load({
 		const FLOATING_CONDITIONS = [
 			{ id: "hidden", labelKey: "settings.floating.hidden", descKey: "settings.floating.hiddenDesc" },
 			{ id: "always", labelKey: "settings.floating.always", descKey: "settings.floating.alwaysDesc" }
+		];
+		const PERIOD_MODES = [
+			{ id: "auto", labelKey: "settings.floating.periodAuto", descKey: "settings.floating.periodAutoDesc" },
+			{ id: "peak", labelKey: "settings.floating.periodPeak", descKey: "settings.floating.periodPeakDesc" },
+			{ id: "offpeak", labelKey: "settings.floating.periodOffpeak", descKey: "settings.floating.periodOffpeakDesc" }
 		];
 		const SOUND_OPTIONS = [
 			{ id: "chime", labelKey: "settings.sound.chime" },
@@ -1642,6 +1663,46 @@ window.__ModuleLoader__.load({
 											...(selected ? settingsStyles.choiceCardSelected : null)
 										},
 										onClick: () => update("floatingCondition", option.id)
+									},
+									h("span", { style: settingsStyles.choiceTitle }, t(option.labelKey)),
+									h("span", { style: settingsStyles.choiceDesc }, t(option.descKey))
+								);
+							})
+						)
+					),
+					h(
+						"div",
+						{
+							style: {
+								...settingsStyles.settingRow,
+								flexDirection: "column",
+								alignItems: "stretch"
+							}
+						},
+						h(
+							"span",
+							{ style: settingsStyles.text },
+							h("span", { style: settingsStyles.label }, t("settings.floating.period")),
+							h("span", { style: settingsStyles.hint }, t("settings.floating.periodRule"))
+						),
+						h(
+							"div",
+							{ style: settingsStyles.themeGrid, role: "radiogroup" },
+							PERIOD_MODES.map((option) => {
+								const selected = (settings.periodMode ?? "auto") === option.id;
+								return h(
+									"button",
+									{
+										key: option.id,
+										type: "button",
+										role: "radio",
+										"aria-checked": selected,
+										style: {
+											...settingsStyles.choiceCard,
+											minHeight: 80,
+											...(selected ? settingsStyles.choiceCardSelected : null)
+										},
+										onClick: () => update("periodMode", option.id)
 									},
 									h("span", { style: settingsStyles.choiceTitle }, t(option.labelKey)),
 									h("span", { style: settingsStyles.choiceDesc }, t(option.descKey))
