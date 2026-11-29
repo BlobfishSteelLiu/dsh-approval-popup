@@ -85,6 +85,7 @@ public class DshOverlayForm : Form {
     $dshHome = $env:DSH_HOME
     if ([string]::IsNullOrWhiteSpace($dshHome)) { $dshHome = Join-Path $HOME '.dsh' }
     $statePath = Join-Path $dshHome 'dsh-approval-popup\floating.json'
+    $sizePath = Join-Path $dshHome 'dsh-approval-popup\floating-size.json'
     $scale = [System.Drawing.Graphics]::FromHwnd([IntPtr]::Zero).DpiX / 96
     $baseWidth = 480
     $baseHeight = 170
@@ -148,7 +149,7 @@ public class DshOverlayForm : Form {
             $form.Top = $y
             return
         }
-        [void][DshOverlayNative]::SetWindowPos($form.Handle, [IntPtr]::new(-1), $x, $y, $w, $h, 0x0014)
+        [void][DshOverlayNative]::SetWindowPos($form.Handle, [IntPtr]::new(-1), $x, $y, $w, $h, 0x0050)
     }
 
     function Set-FormSize([string]$corner) {
@@ -329,10 +330,22 @@ public class DshOverlayForm : Form {
         else {
             $form.Invalidate()
         }
-        if (-not $form.Visible) { $form.Show() }
         $form.TopMost = $true
-        [void][DshOverlayNative]::ShowWindow($form.Handle, 4)
-        [void][DshOverlayNative]::SetWindowPos($form.Handle, [IntPtr]::new(-1), 0, 0, 0, 0, 0x0053)
+        if (-not $form.Visible) {
+            [void][DshOverlayNative]::SetWindowPos(
+                $form.Handle,
+                [IntPtr]::new(-1),
+                $form.Left,
+                $form.Top,
+                $form.Width,
+                $form.Height,
+                0x0050
+            )
+            [void][DshOverlayNative]::ShowWindow($form.Handle, 4)
+        }
+        else {
+            [void][DshOverlayNative]::SetWindowPos($form.Handle, [IntPtr]::new(-1), 0, 0, 0, 0, 0x0013)
+        }
     }
 
     $poll = New-Object System.Windows.Forms.Timer
@@ -407,9 +420,19 @@ public class DshOverlayForm : Form {
     })
 
     $form.Add_MouseUp({
+        $wasResize = $null -ne $script:resize
         $script:resize = $null
         $script:startBounds = $null
         $script:startMouse = $null
+        if ($wasResize -and $null -ne $script:userWidth) {
+            try {
+                [IO.File]::WriteAllText(
+                    $sizePath,
+                    (ConvertTo-Json @{ width = [int][Math]::Round($script:userWidth) } -Compress),
+                    (New-Object Text.UTF8Encoding($false))
+                )
+            } catch {}
+        }
         Apply-RoundRegion
         $form.Invalidate()
     })

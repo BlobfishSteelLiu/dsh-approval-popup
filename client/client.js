@@ -97,6 +97,20 @@ window.__ModuleLoader__.load({
 			"settings.floating.hiddenDesc": "DSH 在前台时隐藏悬浮窗",
 			"settings.floating.always": "一律显示",
 			"settings.floating.alwaysDesc": "无论 DSH 是否在前台都显示",
+			"settings.sound.normal": "常规批准提示音",
+			"settings.sound.highRisk": "高危批准提示音",
+			"settings.sound.question": "提问提示音",
+			"settings.sound.normalDesc": "出现常规审批时播放",
+			"settings.sound.highRiskDesc": "出现高危审批时播放",
+			"settings.sound.questionDesc": "出现 Agent 提问时播放",
+			"settings.sound.preview": "试听",
+			"settings.sound.previewing": "试听中…",
+			"settings.sound.volume": "音量",
+			"settings.sound.chime": "清脆",
+			"settings.sound.rise": "上扬",
+			"settings.sound.soft": "柔和",
+			"settings.sound.low": "低鸣",
+			"settings.sound.alert": "警示",
 			"settings.disableHighRiskTitle": "关闭高危识别？",
 			"settings.disableHighRiskBody": "关闭后，所有权限请求都会按常规处理：不再标红、不再禁用键盘批准，也不区分高危类别。",
 			"settings.cancel": "取消",
@@ -184,6 +198,20 @@ window.__ModuleLoader__.load({
 			"settings.floating.hiddenDesc": "Hide the overlay while DSH is in front",
 			"settings.floating.always": "Always",
 			"settings.floating.alwaysDesc": "Keep the overlay visible even when DSH is in front",
+			"settings.sound.normal": "Normal approval sound",
+			"settings.sound.highRisk": "High-risk approval sound",
+			"settings.sound.question": "Question sound",
+			"settings.sound.normalDesc": "Played for a normal approval",
+			"settings.sound.highRiskDesc": "Played for a high-risk approval",
+			"settings.sound.questionDesc": "Played when an Agent asks a question",
+			"settings.sound.preview": "Preview",
+			"settings.sound.previewing": "Playing…",
+			"settings.sound.volume": "Volume",
+			"settings.sound.chime": "Chime",
+			"settings.sound.rise": "Rise",
+			"settings.sound.soft": "Soft",
+			"settings.sound.low": "Low",
+			"settings.sound.alert": "Alert",
 			"settings.disableHighRiskTitle": "Turn off high-risk detection?",
 			"settings.disableHighRiskBody": "All permission requests will be treated as normal requests: no red styling, no keyboard approval lockout, and no risk categories.",
 			"settings.cancel": "Cancel",
@@ -808,6 +836,13 @@ window.__ModuleLoader__.load({
 			{ id: "hidden", labelKey: "settings.floating.hidden", descKey: "settings.floating.hiddenDesc" },
 			{ id: "always", labelKey: "settings.floating.always", descKey: "settings.floating.alwaysDesc" }
 		];
+		const SOUND_OPTIONS = [
+			{ id: "chime", labelKey: "settings.sound.chime" },
+			{ id: "rise", labelKey: "settings.sound.rise" },
+			{ id: "soft", labelKey: "settings.sound.soft" },
+			{ id: "low", labelKey: "settings.sound.low" },
+			{ id: "alert", labelKey: "settings.sound.alert" }
+		];
 
 		function ThemeIcon({ kind }) {
 			const common = {
@@ -837,6 +872,76 @@ window.__ModuleLoader__.load({
 				common,
 				h("rect", { x: 3, y: 4, width: 18, height: 12, rx: 2 }),
 				h("path", { d: "M8 20h8M12 16v4" })
+			);
+		}
+
+		function SoundPicker({ t, value, volume = 100, onChange, onVolume, disabled, onPreview }) {
+			const [previewing, setPreviewing] = useState(false);
+			const [localVolume, setLocalVolume] = useState(volume);
+			useEffect(() => setLocalVolume(volume), [volume]);
+			return h(
+				"div",
+				{ style: { display: "flex", flexDirection: "column", gap: 8, opacity: disabled ? 0.55 : 1 } },
+				h(
+					"div",
+					{ style: settingsStyles.soundGrid, role: "radiogroup" },
+					SOUND_OPTIONS.map((option) =>
+						h(
+							"button",
+							{
+								key: option.id,
+								type: "button",
+								role: "radio",
+								"aria-checked": value === option.id,
+								disabled,
+								style: {
+									...settingsStyles.soundCard,
+									...(value === option.id ? settingsStyles.soundCardSelected : null)
+								},
+								onClick: () => onChange(option.id)
+							},
+							h("span", { style: settingsStyles.soundDot }, "\u266a"),
+							h("span", { style: settingsStyles.soundLabel }, t(option.labelKey))
+						)
+					)
+				),
+				h(
+					"button",
+					{
+						type: "button",
+						disabled: disabled || previewing,
+						style: settingsStyles.soundPreview,
+						onClick: async () => {
+							setPreviewing(true);
+							try {
+								await onPreview(value, localVolume);
+							} finally {
+								setTimeout(() => setPreviewing(false), 700);
+							}
+						}
+					},
+					previewing ? t("settings.sound.previewing") : t("settings.sound.preview")
+				),
+				h(
+					"div",
+					{ style: settingsStyles.volumeRow },
+					h("span", { style: settingsStyles.volumeLabel }, t("settings.sound.volume")),
+					h("input", {
+						type: "range",
+						min: 0,
+						max: 100,
+						step: 1,
+						value: localVolume,
+						disabled,
+						style: settingsStyles.volumeInput,
+						onChange: (event) => {
+							const next = Number(event.currentTarget.value);
+							setLocalVolume(next);
+							onVolume(next);
+						}
+					}),
+					h("span", { style: settingsStyles.volumeValue }, `${localVolume}%`)
+				)
 			);
 		}
 
@@ -1063,6 +1168,57 @@ window.__ModuleLoader__.load({
 				color: "var(--dsw-alias-label-primary)",
 				font: "inherit",
 				fontSize: 13
+			},
+			soundGrid: {
+				display: "grid",
+				gridTemplateColumns: "repeat(5, minmax(0, 1fr))",
+				gap: 6
+			},
+			soundCard: {
+				display: "flex",
+				flexDirection: "column",
+				alignItems: "center",
+				justifyContent: "center",
+				gap: 2,
+				padding: "7px 4px",
+				borderRadius: 10,
+				border: "1px solid var(--dsw-alias-border-l2)",
+				background: "transparent",
+				color: "var(--dsw-alias-label-primary)",
+				font: "inherit",
+				cursor: "pointer"
+			},
+			soundCardSelected: {
+				borderColor: "var(--dsw-alias-brand-primary)",
+				boxShadow: "0 0 0 2px var(--dsw-alias-brand-primary)",
+				background: "var(--dsw-alias-bg-layer-2)"
+			},
+			soundDot: { fontSize: 15, lineHeight: "17px" },
+			soundLabel: { fontSize: 11, lineHeight: "15px" },
+			soundPreview: {
+				alignSelf: "flex-start",
+				padding: "4px 10px",
+				borderRadius: 8,
+				border: "1px solid var(--dsw-alias-border-l2)",
+				background: "transparent",
+				color: "var(--dsw-alias-label-primary)",
+				font: "inherit",
+				fontSize: 12,
+				cursor: "pointer"
+			},
+			volumeRow: {
+				display: "flex",
+				alignItems: "center",
+				gap: 8
+			},
+			volumeLabel: { fontSize: 12, color: "var(--dsw-alias-label-secondary)", flex: "none" },
+			volumeInput: { flex: 1, accentColor: "var(--dsw-alias-brand-primary)", cursor: "pointer" },
+			volumeValue: {
+				fontSize: 12,
+				color: "var(--dsw-alias-label-tertiary)",
+				width: 36,
+				textAlign: "right",
+				flex: "none"
 			}
 		};
 
@@ -1139,6 +1295,61 @@ window.__ModuleLoader__.load({
 					setStatus(t("settings.error"));
 				}
 			};
+
+			const previewSound = async (sound, volume) => {
+				try {
+					await fetch("/dsh-approval-popup/sound/preview", {
+						method: "POST",
+						headers: { "content-type": "application/json" },
+						body: JSON.stringify({ sound, volume })
+					});
+				} catch {
+					// Preview is best effort.
+				}
+			};
+
+			const soundRow = (labelKey, descKey, valueKey, enabledKey, volumeKey) =>
+				h(
+					"div",
+					{
+						style: {
+							...settingsStyles.settingRow,
+							flexDirection: "column",
+							alignItems: "stretch",
+							gap: 10
+						}
+					},
+					h(
+						"div",
+						{
+							style: {
+								display: "flex",
+								alignItems: "center",
+								justifyContent: "space-between",
+								gap: 12
+							}
+						},
+						h(
+							"span",
+							{ style: settingsStyles.text },
+							h("span", { style: settingsStyles.label }, t(labelKey)),
+							h("span", { style: settingsStyles.hint }, t(descKey))
+						),
+						h(ToggleSwitch, {
+							checked: settings[enabledKey] !== false,
+							onChange: (value) => update(enabledKey, value)
+						})
+					),
+					h(SoundPicker, {
+						t,
+						value: settings[valueKey] ?? "chime",
+						volume: settings[volumeKey] ?? 100,
+						disabled: settings[enabledKey] === false,
+						onChange: (value) => update(valueKey, value),
+						onVolume: (value) => update(volumeKey, Math.min(100, Math.max(0, Math.round(value)))),
+						onPreview: previewSound
+					})
+				);
 
 			if (settings === null) {
 				return h("div", { style: settingsStyles.root }, t("settings.loading"));
@@ -1319,6 +1530,12 @@ window.__ModuleLoader__.load({
 						);
 					})
 				),
+				h(
+					"div",
+					{ style: settingsStyles.card },
+					soundRow("settings.sound.normal", "settings.sound.normalDesc", "normalSound", "normalSoundEnabled", "normalSoundVolume"),
+					soundRow("settings.sound.highRisk", "settings.sound.highRiskDesc", "highRiskSound", "highRiskSoundEnabled", "highRiskSoundVolume")
+				),
 				h("h4", { style: settingsStyles.sectionTitle }, t("settings.section.question")),
 				h(
 					"div",
@@ -1345,6 +1562,11 @@ window.__ModuleLoader__.load({
 							h("span", { style: settingsStyles.choiceDesc }, t(option.descKey))
 						);
 					})
+				),
+				h(
+					"div",
+					{ style: settingsStyles.card },
+					soundRow("settings.sound.question", "settings.sound.questionDesc", "questionSound", "questionSoundEnabled", "questionSoundVolume")
 				),
 				h("h4", { style: settingsStyles.sectionTitle }, t("settings.section.floating")),
 				h(
