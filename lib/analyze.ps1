@@ -47,6 +47,30 @@ try {
         $registry = $argText -match '(?i)(HKLM|HKCU|HKCR|HKU|HKCC):|Registry::'
         $systemPath = $argText -match '(?i)([A-Z]:\\(Windows|Program Files|ProgramData)|%windir%|\$env:(windir|SystemRoot)|System32|\\Windows\\)'
 
+        if ($key -eq 'git' -and $argText -match '(?i)^\s*push\b') {
+            $risk = $true
+            $reasons.Add('git push publishes to a remote')
+            [void]$categories.Add('outbound')
+            continue
+        }
+        if ($key -in @('curl', 'curl.exe', 'wget', 'wget.exe') -and $argText -match '(?i)(--data| -d\b|--form| -f\b|--upload-file| -t\b|--post-data)') {
+            $risk = $true
+            $reasons.Add("$key uploads data")
+            [void]$categories.Add('outbound')
+            continue
+        }
+        if ($key -in @('invoke-webrequest', 'invoke-restmethod') -and $argText -match '(?i)(-method\s+(post|put|patch|delete)|-body|-infile)') {
+            $risk = $true
+            $reasons.Add("$key sends request data")
+            [void]$categories.Add('outbound')
+            continue
+        }
+        if ($key -in @('start-bitstransfer', 'send-mailmessage', 'scp', 'scp.exe', 'sftp', 'sftp.exe', 'rsync', 'ssh', 'ssh.exe', 'nc', 'ncat', 'ftp', 'ftp.exe', 'telnet', 'telnet.exe')) {
+            $risk = $true
+            $reasons.Add("$key transfers data or opens a remote connection")
+            [void]$categories.Add('outbound')
+            continue
+        }
         if ($key -eq 'invoke-expression') {
             $risk = $true
             $reasons.Add('dynamic expression')

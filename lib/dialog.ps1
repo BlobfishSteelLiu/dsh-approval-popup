@@ -320,7 +320,7 @@ public class DshRoundButton : Button {
     $form.AutoScaleMode = [System.Windows.Forms.AutoScaleMode]::Dpi
     $form.AutoScaleDimensions = New-Object System.Drawing.SizeF(96, 96)
     $form.LayoutScale = $scale
-    $form.ClientSize = New-Object System.Drawing.Size((S 620), (S 470))
+    $form.ClientSize = New-Object System.Drawing.Size((S 620), (S 500))
     $form.StartPosition = [System.Windows.Forms.FormStartPosition]::Manual
     $workArea = [System.Windows.Forms.Screen]::FromPoint([System.Windows.Forms.Cursor]::Position).WorkingArea
     $left = $workArea.Left + [int](($workArea.Width - $form.Width) / 2)
@@ -465,15 +465,112 @@ public class DshRoundButton : Button {
     $reasonBox.TabStop = $false
     $reasonCard.Controls.Add($reasonBox)
 
+    # Collapsible details: the rejection reason and the raw command/source.
+    # Both start collapsed so the dialog keeps its compact size; opening one
+    # grows the form downward instead of squeezing the fixed layout.
+    # The dialog runs under Windows PowerShell 5.1, which reads .ps1 files in the
+    # ANSI code page, so this file stays ASCII and every localized string comes
+    # from the host payload. The literals below are last-resort fallbacks.
+    $detailTop = S 430
+    $detailGap = S 6
+    $reasonCardHeight = S 64
+    $commandCardHeight = S 92
+
+    function Fallback([string]$value, [string]$en) {
+        if (-not [string]::IsNullOrWhiteSpace($value)) { return $value }
+        return $en
+    }
+
+    $reasonInputCard = New-Object DshCardPanel
+    $reasonInputCard.Size = New-Object System.Drawing.Size((S 564), $reasonCardHeight)
+    $reasonInputCard.Radius = S 12
+    $reasonInputCard.FillColor = [System.Drawing.Color]::White
+    $reasonInputCard.BorderColor = $border
+    $reasonInputCard.Visible = $false
+
+    $reasonInput = New-Object System.Windows.Forms.TextBox
+    $reasonInput.Location = New-Object System.Drawing.Point((S 12), (S 10))
+    $reasonInput.Size = New-Object System.Drawing.Size((S 540), ($reasonCardHeight - (S 20)))
+    $reasonInput.Multiline = $true
+    $reasonInput.WordWrap = $true
+    $reasonInput.ScrollBars = [System.Windows.Forms.ScrollBars]::Vertical
+    $reasonInput.MaxLength = 500
+    $reasonInput.BorderStyle = [System.Windows.Forms.BorderStyle]::None
+    $reasonInput.BackColor = [System.Drawing.Color]::White
+    $reasonInput.ForeColor = [System.Drawing.Color]::FromArgb(15, 23, 42)
+    $reasonInput.Font = New-Object System.Drawing.Font($fontName, 9.5, [System.Drawing.FontStyle]::Regular)
+    $reasonPlaceholder = Fallback ([string]$payload.reasonPlaceholder) 'Optional: tell the Agent why you reject'
+    $reasonInput.Text = $reasonPlaceholder
+    $reasonInput.ForeColor = $mutedColor
+    $reasonInputCard.Controls.Add($reasonInput)
+
+    $commandCard = New-Object DshCardPanel
+    $commandCard.Size = New-Object System.Drawing.Size((S 564), $commandCardHeight)
+    $commandCard.Radius = S 12
+    $commandCard.FillColor = [System.Drawing.Color]::White
+    $commandCard.BorderColor = $border
+    $commandCard.Visible = $false
+
+    $commandBox = New-Object System.Windows.Forms.TextBox
+    $commandBox.Location = New-Object System.Drawing.Point((S 12), (S 10))
+    $commandBox.Size = New-Object System.Drawing.Size((S 540), ($commandCardHeight - (S 20)))
+    $commandBox.Multiline = $true
+    $commandBox.ReadOnly = $true
+    $commandBox.WordWrap = $true
+    $commandBox.ScrollBars = [System.Windows.Forms.ScrollBars]::Vertical
+    $commandBox.BorderStyle = [System.Windows.Forms.BorderStyle]::None
+    $commandBox.BackColor = [System.Drawing.Color]::White
+    $commandBox.ForeColor = [System.Drawing.Color]::FromArgb(15, 23, 42)
+    $commandBox.Font = New-Object System.Drawing.Font('Consolas', 9, [System.Drawing.FontStyle]::Regular)
+    $commandBox.Text = [string]$payload.command
+    $commandCard.Controls.Add($commandBox)
+
+    $reasonToggle = New-Object System.Windows.Forms.LinkLabel
+    $reasonToggle.Location = New-Object System.Drawing.Point((S 28), (S 404))
+    $reasonToggle.Size = New-Object System.Drawing.Size((S 280), (S 20))
+    $reasonToggle.Font = $labelFont
+    $reasonToggle.LinkColor = $accent
+    $reasonToggle.ActiveLinkColor = $accent
+    $reasonToggle.LinkBehavior = [System.Windows.Forms.LinkBehavior]::NeverUnderline
+    $reasonToggle.Text = Fallback ([string]$payload.addReason) 'Add rejection reason'
+    $reasonToggle.TabStop = $true
+
+    $commandToggle = New-Object System.Windows.Forms.LinkLabel
+    $commandToggle.Location = New-Object System.Drawing.Point((S 348), (S 404))
+    $commandToggle.Size = New-Object System.Drawing.Size((S 244), (S 20))
+    $commandToggle.Font = $labelFont
+    $commandToggle.LinkColor = $accent
+    $commandToggle.ActiveLinkColor = $accent
+    $commandToggle.LinkBehavior = [System.Windows.Forms.LinkBehavior]::NeverUnderline
+    $commandToggle.Text = Fallback ([string]$payload.addCommand) 'Show raw command'
+    $commandToggle.TabStop = $true
+    if ([string]::IsNullOrWhiteSpace([string]$payload.command)) {
+        $commandToggle.Visible = $false
+    }
+
+    $reasonInput.Add_GotFocus({
+        if ($reasonInput.Text -eq $reasonPlaceholder) {
+            $reasonInput.Text = ''
+            $reasonInput.ForeColor = [System.Drawing.Color]::FromArgb(15, 23, 42)
+        }
+    })
+    $reasonInput.Add_LostFocus({
+        if ([string]::IsNullOrWhiteSpace($reasonInput.Text)) {
+            $reasonInput.Text = $reasonPlaceholder
+            $reasonInput.ForeColor = $mutedColor
+        }
+    })
+
+
     $hint = New-Object System.Windows.Forms.Label
-    $hint.Location = New-Object System.Drawing.Point((S 28), (S 400))
+    $hint.Location = New-Object System.Drawing.Point((S 28), (S 432))
     $hint.Size = New-Object System.Drawing.Size((S 288), (S 38))
     $hint.Font = $labelFont
     $hint.ForeColor = $mutedColor
     $hint.Text = [string]$payload.hint
 
     $rejectButton = New-Object DshRoundButton
-    $rejectButton.Location = New-Object System.Drawing.Point((S 326), (S 400))
+    $rejectButton.Location = New-Object System.Drawing.Point((S 326), (S 432))
     $rejectButton.Size = New-Object System.Drawing.Size((S 130), (S 40))
     $rejectButton.Text = [string]$payload.reject
     $rejectButton.Font = $buttonFont
@@ -485,7 +582,7 @@ public class DshRoundButton : Button {
     $rejectButton.TabIndex = 1
 
     $allowButton = New-Object DshRoundButton
-    $allowButton.Location = New-Object System.Drawing.Point((S 468), (S 400))
+    $allowButton.Location = New-Object System.Drawing.Point((S 468), (S 432))
     $allowButton.Size = New-Object System.Drawing.Size((S 130), (S 40))
     $allowButton.Text = [string]$payload.allow
     $allowButton.Font = $buttonFont
@@ -516,13 +613,63 @@ public class DshRoundButton : Button {
         $form.Close()
     })
 
-    $state = @{ selected = 'reject' }
+    $state = @{ selected = 'reject'; reasonOpen = $false; commandOpen = $false }
     $rejectButton.Add_Enter({ $state.selected = 'reject' })
     $allowButton.Add_Enter({ $state.selected = 'allow' })
+
+    $baseClientHeight = S 500
+    $baseActionsTop = S 432
+
+    function Update-DialogLayout {
+        $stack = 0
+        if ($state.reasonOpen) {
+            $reasonInputCard.Location = New-Object System.Drawing.Point((S 28), ($detailTop + $stack))
+            $stack += $reasonCardHeight + $detailGap
+        }
+        if ($state.commandOpen) {
+            $commandCard.Location = New-Object System.Drawing.Point((S 28), ($detailTop + $stack))
+            $stack += $commandCardHeight + $detailGap
+        }
+        $reasonInputCard.Visible = [bool]$state.reasonOpen
+        $commandCard.Visible = [bool]$state.commandOpen
+        $hint.Top = $baseActionsTop + $stack
+        $rejectButton.Top = $baseActionsTop + $stack
+        $allowButton.Top = $baseActionsTop + $stack
+        $form.ClientSize = New-Object System.Drawing.Size((S 620), ($baseClientHeight + $stack))
+    }
+
+    $reasonToggle.Add_LinkClicked({
+        $state.reasonOpen = -not $state.reasonOpen
+        if ($state.reasonOpen) {
+            $reasonToggle.Text = Fallback ([string]$payload.hideReason) 'Hide reason'
+            Update-DialogLayout
+            $reasonInput.Focus()
+        }
+        else {
+            $reasonToggle.Text = Fallback ([string]$payload.addReason) 'Add rejection reason'
+            Update-DialogLayout
+            $rejectButton.Focus()
+        }
+    })
+
+    $commandToggle.Add_LinkClicked({
+        $state.commandOpen = -not $state.commandOpen
+        if ($state.commandOpen) {
+            $commandToggle.Text = Fallback ([string]$payload.hideCommand) 'Hide raw command'
+        }
+        else {
+            $commandToggle.Text = Fallback ([string]$payload.addCommand) 'Show raw command'
+        }
+        Update-DialogLayout
+    })
 
     $form.KeyInterceptor = [Func[System.Windows.Forms.Keys, bool]]{
         param($keyData)
         $key = $keyData -band [System.Windows.Forms.Keys]::KeyCode
+        # Typing the rejection reason must not be swallowed by the approval keys.
+        if ($reasonInput.Focused -or $commandBox.Focused) {
+            return $false
+        }
         if ($highRisk) {
             if ($key -in @(
                 [System.Windows.Forms.Keys]::Enter,
@@ -603,7 +750,7 @@ public class DshRoundButton : Button {
         $topmostTimer.Dispose()
     })
 
-    $form.Controls.AddRange(@($badge, $title, $subtitle, $divider, $toolLabel, $toolPill, $reasonLabel, $reasonCard, $hint, $rejectButton, $allowButton))
+    $form.Controls.AddRange(@($badge, $title, $subtitle, $divider, $toolLabel, $toolPill, $reasonLabel, $reasonCard, $reasonToggle, $commandToggle, $reasonInputCard, $commandCard, $hint, $rejectButton, $allowButton))
     foreach ($control in $labels) { $form.Controls.Add($control) }
     foreach ($control in $values) { $form.Controls.Add($control) }
 
@@ -626,6 +773,18 @@ public class DshRoundButton : Button {
 
     if ($result -eq [System.Windows.Forms.DialogResult]::Yes) {
         exit 6
+    }
+    # The rejection reason travels through a result file so the host can inject
+    # it as an interjection; exit codes alone only carry allow/reject.
+    $resultPath = [string]$env:DSH_APPROVAL_RESULT
+    if (-not [string]::IsNullOrWhiteSpace($resultPath)) {
+        try {
+            $text = [string]$reasonInput.Text
+            if ($text -eq $reasonPlaceholder) { $text = '' }
+            $json = ConvertTo-Json -Compress -InputObject @{ kind = 'rejected'; reason = $text.Trim() }
+            [System.IO.File]::WriteAllText($resultPath, $json, (New-Object System.Text.UTF8Encoding($false)))
+        }
+        catch { }
     }
     exit 7
 }

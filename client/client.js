@@ -48,6 +48,8 @@ window.__ModuleLoader__.load({
 			"settings.diskDesc": "diskpart、format、bcdedit、shutdown、sc delete 等。",
 			"settings.dynamic": "动态执行",
 			"settings.dynamicDesc": "Invoke-Expression、iex 等无法静态分析的命令。",
+			"settings.outbound": "数据外发",
+			"settings.outboundDesc": "上传、git push、远程复制/连接等不可收回的操作。",
 			"settings.saved": "已保存",
 			"settings.saving": "保存中…",
 			"settings.error": "保存失败，请重试。",
@@ -105,6 +107,46 @@ window.__ModuleLoader__.load({
 			"settings.floating.periodOffpeak": "强制低谷",
 			"settings.floating.periodOffpeakDesc": "手动覆盖为低谷",
 			"settings.floating.periodRule": "峰谷规则更新于 2026-11",
+			"settings.holiday.import": "导入 .dat",
+			"settings.holiday.export": "导出",
+			"settings.holiday.preview": "导入预览：{records} 条",
+			"settings.holiday.apply": "应用此表",
+			"settings.holiday.errors": "校验失败",
+			"settings.holiday.applied": "已应用",
+			"settings.holiday.empty": "尚未导入手动表",
+			"settings.holiday.reset": "恢复自动",
+			"settings.holiday.title": "手动节假日表",
+			"settings.holiday.hint": "维护手动表；.dat 格式见 README",
+			"settings.advanced": "高级：判定与放行",
+			"settings.autoApprove": "常规自动批准",
+			"settings.autoApproveDesc": "仅命中只读白名单、不越工作区、不联网、不触系统路径时自动允许；默认关闭。",
+			"settings.autoApproveReadOnly": "允许只读文件命令",
+			"settings.autoApproveReadOnlyDesc": "ls、dir、Get-ChildItem、cat、Get-Content（不含 -Recurse）",
+			"settings.autoApproveGit": "允许 Git 只读子命令",
+			"settings.autoApproveGitDesc": "git status、git log、git diff",
+			"settings.autoApproveNavigation": "允许导航与输出",
+			"settings.autoApproveNavigationDesc": "pwd、cd、echo",
+			"settings.autoApproveTypes": "自动批准类型",
+			"settings.analysisMode": "高危检查模式",
+			"settings.analysisMode.ast": "仅 AST",
+			"settings.analysisMode.agent": "仅 Agent",
+			"settings.analysisMode.both": "AST + Agent",
+			"settings.analysisMode.astDesc": "确定性、零延迟，默认",
+			"settings.analysisMode.agentDesc": "模型复核，可能延迟/误判",
+			"settings.analysisMode.bothDesc": "两者取更保守结果",
+			"settings.preview": "提醒预览",
+			"settings.preview.normal": "预览常规提醒",
+			"settings.preview.highRisk": "预览高危提醒",
+			"settings.preview.question": "预览提问提醒",
+			"settings.preview.desc": "按当前「应用外提醒」和主题设置，各展示一次不会产生审批结果的预览",
+			"settings.preview.busy": "已有审批或预览在显示，暂时无法预览",
+			"settings.preview.questionOff": "提问提醒已关闭，预览不显示",
+			"settings.preview.close": "关闭预览",
+			"dialog.addReason": "填写拒绝理由",
+			"dialog.hideReason": "收起拒绝理由",
+			"dialog.reasonPlaceholder": "可选，告诉 Agent 为什么拒绝",
+			"dialog.command": "原始命令",
+			"dialog.agentReason": "Agent 复核意见",
 			"settings.sound.normal": "常规批准提示音",
 			"settings.sound.highRisk": "高危批准提示音",
 			"settings.sound.question": "提问提示音",
@@ -122,7 +164,8 @@ window.__ModuleLoader__.load({
 			"settings.disableHighRiskTitle": "关闭高危识别？",
 			"settings.disableHighRiskBody": "关闭后，所有权限请求都会按常规处理：不再标红、不再禁用键盘批准，也不区分高危类别。",
 			"settings.cancel": "取消",
-			"settings.confirmDisable": "确认关闭"
+			"settings.confirmDisable": "确认关闭",
+			"settings.closePanel": "关闭设置"
 		};
 
 		const en = {
@@ -157,6 +200,8 @@ window.__ModuleLoader__.load({
 			"settings.diskDesc": "diskpart, format, bcdedit, shutdown, sc delete, and similar.",
 			"settings.dynamic": "Dynamic execution",
 			"settings.dynamicDesc": "Invoke-Expression, iex, and other commands that cannot be statically analyzed.",
+			"settings.outbound": "Data exfiltration",
+			"settings.outboundDesc": "Uploads, git push, remote copy/connect and other hard-to-reverse transfers.",
 			"settings.saved": "Saved",
 			"settings.saving": "Saving…",
 			"settings.error": "Could not save. Try again.",
@@ -214,6 +259,46 @@ window.__ModuleLoader__.load({
 			"settings.floating.periodOffpeak": "Force off-peak",
 			"settings.floating.periodOffpeakDesc": "Override as off-peak",
 			"settings.floating.periodRule": "Pricing rules updated 2026-11",
+			"settings.holiday.import": "Import .dat",
+			"settings.holiday.export": "Export",
+			"settings.holiday.preview": "Preview: {records} records",
+			"settings.holiday.apply": "Apply calendar",
+			"settings.holiday.errors": "Validation failed",
+			"settings.holiday.applied": "Applied",
+			"settings.holiday.empty": "No manual calendar imported",
+			"settings.holiday.reset": "Restore automatic",
+			"settings.holiday.title": "Manual holiday calendar",
+			"settings.holiday.hint": "Maintain a manual table; see README for .dat format",
+			"settings.advanced": "Advanced: judgement and release",
+			"settings.autoApprove": "Auto-approve read-only commands",
+			"settings.autoApproveDesc": "Only whitelisted read-only commands inside the workspace without network or system paths; off by default.",
+			"settings.autoApproveReadOnly": "Allow read-only file commands",
+			"settings.autoApproveReadOnlyDesc": "ls, dir, Get-ChildItem, cat, Get-Content (no -Recurse)",
+			"settings.autoApproveGit": "Allow Git read-only subcommands",
+			"settings.autoApproveGitDesc": "git status, git log, git diff",
+			"settings.autoApproveNavigation": "Allow navigation and output",
+			"settings.autoApproveNavigationDesc": "pwd, cd, echo",
+			"settings.autoApproveTypes": "Auto-approve types",
+			"settings.analysisMode": "Risk check mode",
+			"settings.analysisMode.ast": "AST only",
+			"settings.analysisMode.agent": "Agent only",
+			"settings.analysisMode.both": "AST + Agent",
+			"settings.analysisMode.astDesc": "Deterministic, no latency (default)",
+			"settings.analysisMode.agentDesc": "Model review; may be slow or wrong",
+			"settings.analysisMode.bothDesc": "Keep the more conservative result",
+			"settings.preview": "Reminder preview",
+			"settings.preview.normal": "Preview normal",
+			"settings.preview.highRisk": "Preview high-risk",
+			"settings.preview.question": "Preview question",
+			"settings.preview.desc": "Show one preview per surface, following the current outside-alert and theme settings",
+			"settings.preview.busy": "An approval or preview is already open",
+			"settings.preview.questionOff": "Question reminders are off, so nothing is shown",
+			"settings.preview.close": "Close preview",
+			"dialog.addReason": "Add rejection reason",
+			"dialog.hideReason": "Hide reason",
+			"dialog.reasonPlaceholder": "Optional: tell the Agent why you reject",
+			"dialog.command": "Raw command",
+			"dialog.agentReason": "Agent review",
 			"settings.sound.normal": "Normal approval sound",
 			"settings.sound.highRisk": "High-risk approval sound",
 			"settings.sound.question": "Question sound",
@@ -231,7 +316,8 @@ window.__ModuleLoader__.load({
 			"settings.disableHighRiskTitle": "Turn off high-risk detection?",
 			"settings.disableHighRiskBody": "All permission requests will be treated as normal requests: no red styling, no keyboard approval lockout, and no risk categories.",
 			"settings.cancel": "Cancel",
-			"settings.confirmDisable": "Turn off"
+			"settings.confirmDisable": "Turn off",
+			"settings.closePanel": "Close settings"
 		};
 
 		const styles = {
@@ -429,13 +515,16 @@ window.__ModuleLoader__.load({
 		}
 
 		function Dialog({ pending, t }) {
+			const preview = pending.preview === true;
 			const [busy, setBusy] = useState(false);
 			const [error, setError] = useState(null);
 			const [selected, setSelected] = useState("reject");
+			const [showReason, setShowReason] = useState(false);
+			const [reasonText, setReasonText] = useState("");
 			const rejectRef = useRef(null);
 			const allowRef = useRef(null);
 
-			const answer = async (outcome) => {
+			const answer = async (outcome, text = "") => {
 				if (busy) return;
 				setBusy(true);
 				setError(null);
@@ -443,7 +532,7 @@ window.__ModuleLoader__.load({
 					const response = await fetch("/dsh-approval-popup/answer", {
 						method: "POST",
 						headers: { "content-type": "application/json" },
-						body: JSON.stringify({ key: pending.key, outcome })
+						body: JSON.stringify({ key: pending.key, outcome, reason: text })
 					});
 					if (!response.ok) throw new Error(`HTTP ${response.status}`);
 				} catch (cause) {
@@ -480,7 +569,17 @@ window.__ModuleLoader__.load({
 					: true);
 			const dark = highRisk || themeMode === "dark" || (themeMode === "system" && systemDark);
 			const light = !dark;
+			const isTextField = (node) => {
+				const tag = node?.tagName;
+				return (
+					(typeof tag === "string" && /^(input|textarea|select)$/i.test(tag)) ||
+					node?.isContentEditable === true
+				);
+			};
 			const blockKeyboardApproval = (event) => {
+				// Typing a rejection reason must keep working: space and Enter are
+				// normal characters inside a text field, not approval shortcuts.
+				if (isTextField(event.target)) return;
 				if (
 					event.key === "Enter" ||
 					event.key === " " ||
@@ -493,6 +592,9 @@ window.__ModuleLoader__.load({
 				}
 			};
 			const handleKeys = (event) => {
+				if (preview) return;
+				// Keys typed into the reason box belong to the text field.
+				if (isTextField(event.target)) return;
 				if (highRisk) {
 					blockKeyboardApproval(event);
 					return;
@@ -528,7 +630,7 @@ window.__ModuleLoader__.load({
 				if (event.key === "Enter") {
 					event.preventDefault();
 					event.stopPropagation();
-					answer(selected === "allow" ? "allowed-once" : "rejected");
+					answer(selected === "allow" ? "allowed-once" : "rejected", selected === "allow" ? "" : reasonText);
 				}
 			};
 			// Capture at the document level so the keys work regardless of which
@@ -575,36 +677,47 @@ window.__ModuleLoader__.load({
 				...(!highRisk && selected === "allow" ? styles.selectedButton : null),
 				...(busy ? styles.buttonDisabled : null)
 			};
-			const footer = h(
-				React.Fragment,
-				null,
-				h(
-					"button",
-					{
-						ref: rejectRef,
-						type: "button",
-						disabled: busy,
-						style: rejectStyle,
-						onFocus: () => setSelected("reject"),
-						onClick: () => answer("rejected")
-					},
-					t("reject")
-				),
-				h(
-					"button",
-					{
-						ref: allowRef,
-						type: "button",
-						disabled: busy,
-						tabIndex: highRisk ? -1 : 0,
-						style: allowStyle,
-						onFocus: () => setSelected("allow"),
-						onKeyDown: highRisk ? blockKeyboardApproval : undefined,
-						onClick: () => answer("allowed-once")
-					},
-					busy ? t("submitting") : t("allow")
-				)
-			);
+			const footer = preview
+				? h(
+						"button",
+						{
+							type: "button",
+							disabled: busy,
+							style: { ...styles.button, ...styles.buttonPrimary, background: accent.hex, color: accent.text },
+							onClick: () => answer("rejected")
+						},
+						t("settings.preview.close")
+					)
+				: h(
+						React.Fragment,
+						null,
+						h(
+							"button",
+							{
+								ref: rejectRef,
+								type: "button",
+								disabled: busy,
+								style: rejectStyle,
+								onFocus: () => setSelected("reject"),
+								onClick: () => answer("rejected", reasonText)
+							},
+							t("reject")
+						),
+						h(
+							"button",
+							{
+								ref: allowRef,
+								type: "button",
+								disabled: busy,
+								tabIndex: highRisk ? -1 : 0,
+								style: allowStyle,
+								onFocus: () => setSelected("allow"),
+								onKeyDown: highRisk ? blockKeyboardApproval : undefined,
+								onClick: () => answer("allowed-once")
+							},
+							busy ? t("submitting") : t("allow")
+						)
+					);
 
 			return h(
 				"div",
@@ -715,6 +828,100 @@ window.__ModuleLoader__.load({
 								)
 							)
 						),
+						pending.command
+							? h(
+									"details",
+									{ style: { marginTop: 8, color: light ? "#334155" : "#cbd5e1" } },
+									h("summary", { style: { cursor: "pointer", fontSize: 12 } }, t("dialog.command")),
+									h(
+										"pre",
+										{
+											style: {
+												margin: "6px 0 0",
+												padding: 9,
+												borderRadius: 8,
+												background: light ? "#f1f5f9" : "rgba(15, 23, 42, 0.55)",
+												color: light ? "#0f172a" : "#e2e8f0",
+												fontSize: 11,
+												lineHeight: "16px",
+												whiteSpace: "pre-wrap",
+												wordBreak: "break-all",
+												maxHeight: 150,
+												overflow: "auto"
+											}
+										},
+										String(pending.command)
+									)
+								)
+							: null,
+						typeof pending.agentReason === "string" && pending.agentReason !== ""
+							? h(
+									"div",
+									{
+										style: {
+											marginTop: 8,
+											padding: "8px 10px",
+											borderRadius: 8,
+											border: "1px solid rgba(37, 99, 235, 0.35)",
+											background: highRisk ? "rgba(255, 255, 255, 0.12)" : "rgba(37, 99, 235, 0.08)"
+										}
+									},
+									h(
+										"div",
+										{ style: { ...styles.reasonLabel, color: highRisk ? "#ffffff" : light ? "#1d4ed8" : "#93c5fd" } },
+										t("dialog.agentReason")
+									),
+									h(
+										"div",
+										{ style: { ...styles.reason, fontSize: 12, color: highRisk ? "#ffffff" : light ? "#1f2937" : "#e2e8f0" } },
+										String(pending.agentReason)
+									)
+								)
+							: null,
+						preview
+							? null
+							: h(
+									"div",
+									{ style: { display: "flex", flexDirection: "column", gap: 6, marginTop: 8 } },
+									h(
+										"button",
+										{
+											type: "button",
+											onClick: () => setShowReason((value) => !value),
+											style: {
+												alignSelf: "flex-start",
+												border: "none",
+												background: "transparent",
+												color: light ? "#475569" : "#cbd5e1",
+												font: "inherit",
+												fontSize: 12,
+												cursor: "pointer",
+												padding: 0
+											}
+										},
+										showReason ? t("dialog.hideReason") : t("dialog.addReason")
+									),
+									showReason
+										? h("textarea", {
+												value: reasonText,
+												onChange: (event) => setReasonText(event.currentTarget.value.slice(0, 500)),
+												placeholder: t("dialog.reasonPlaceholder"),
+												rows: 2,
+												style: {
+													width: "100%",
+													resize: "vertical",
+													borderRadius: 8,
+													border: "1px solid #cbd5e1",
+													padding: "8px 10px",
+													background: light ? "#ffffff" : "rgba(15, 23, 42, 0.55)",
+													color: light ? "#0f172a" : "#e2e8f0",
+													font: "inherit",
+													fontSize: 12,
+													boxSizing: "border-box"
+												}
+											})
+										: null
+								),
 						h(
 							"div",
 							{ style: styles.meta },
@@ -767,6 +974,8 @@ window.__ModuleLoader__.load({
 
 		function ApprovalLayer({ t }) {
 			const [pending, setPending] = useState(null);
+			const [settingsOpen, setSettingsOpen] = useState(false);
+			const settingsSeq = useRef(0);
 
 			useEffect(() => {
 				let stopped = false;
@@ -791,7 +1000,21 @@ window.__ModuleLoader__.load({
 							})
 						});
 						const body = await response.json();
-						if (!stopped) setPending(body?.pending ?? null);
+						if (!stopped) {
+							const next = body?.pending ?? null;
+							// The bridge answers every 700ms with a fresh object. Keep the
+							// previous object when nothing changed so the dialog is not
+							// re-rendered (and does not lose input) on every poll.
+							setPending((previous) =>
+								JSON.stringify(previous) === JSON.stringify(next) ? previous : next
+							);
+							// The floating overlay can ask for the approval settings.
+							const requested = Number(body?.openSettings ?? 0);
+							if (Number.isFinite(requested) && requested > settingsSeq.current) {
+								settingsSeq.current = requested;
+								setSettingsOpen(true);
+							}
+						}
 					} catch {
 						// Keep the current modal; the next poll retries.
 					}
@@ -806,8 +1029,12 @@ window.__ModuleLoader__.load({
 				};
 			}, []);
 
-			if (pending === null) return null;
-			return h(Dialog, { key: pending.key, pending, t });
+			return h(
+				React.Fragment,
+				null,
+				pending === null ? null : h(Dialog, { key: pending.key, pending, t }),
+				settingsOpen ? h(SettingsPanel, { t, onClose: () => setSettingsOpen(false) }) : null
+			);
 		}
 
 		const SETTINGS_ROWS = [
@@ -816,7 +1043,8 @@ window.__ModuleLoader__.load({
 			["systemFiles", "settings.systemFiles", "settings.systemFilesDesc"],
 			["permissions", "settings.permissions", "settings.permissionsDesc"],
 			["disk", "settings.disk", "settings.diskDesc"],
-			["dynamic", "settings.dynamic", "settings.dynamicDesc"]
+			["dynamic", "settings.dynamic", "settings.dynamicDesc"],
+			["outbound", "settings.outbound", "settings.outboundDesc"]
 		];
 
 		const ACCENT_OPTIONS = [
@@ -856,6 +1084,11 @@ window.__ModuleLoader__.load({
 			{ id: "auto", labelKey: "settings.floating.periodAuto", descKey: "settings.floating.periodAutoDesc" },
 			{ id: "peak", labelKey: "settings.floating.periodPeak", descKey: "settings.floating.periodPeakDesc" },
 			{ id: "offpeak", labelKey: "settings.floating.periodOffpeak", descKey: "settings.floating.periodOffpeakDesc" }
+		];
+		const ANALYSIS_OPTIONS = [
+			{ id: "ast", labelKey: "settings.analysisMode.ast", descKey: "settings.analysisMode.astDesc" },
+			{ id: "agent", labelKey: "settings.analysisMode.agent", descKey: "settings.analysisMode.agentDesc" },
+			{ id: "both", labelKey: "settings.analysisMode.both", descKey: "settings.analysisMode.bothDesc" }
 		];
 		const SOUND_OPTIONS = [
 			{ id: "chime", labelKey: "settings.sound.chime" },
@@ -1112,6 +1345,28 @@ window.__ModuleLoader__.load({
 				flexDirection: "column",
 				gap: 8
 			},
+			modalOverlay: {
+				position: "fixed",
+				inset: 0,
+				zIndex: 2000,
+				display: "flex",
+				alignItems: "center",
+				justifyContent: "center",
+				padding: 20,
+				background: "rgba(15, 23, 42, 0.45)"
+			},
+			modalCard: {
+				width: 420,
+				maxWidth: "100%",
+				display: "flex",
+				flexDirection: "column",
+				gap: 10,
+				padding: "16px 18px",
+				borderRadius: 14,
+				border: "1px solid rgba(245, 158, 11, 0.55)",
+				background: "var(--dsw-alias-bg-layer-1)",
+				boxShadow: "0 18px 48px rgba(15, 23, 42, 0.28)"
+			},
 			warningTitle: { fontSize: 13, fontWeight: 600, color: "var(--dsw-alias-label-primary)" },
 			warningText: {
 				fontSize: 12,
@@ -1224,8 +1479,17 @@ window.__ModuleLoader__.load({
 				background: "transparent",
 				color: "var(--dsw-alias-label-primary)",
 				font: "inherit",
-				fontSize: 12,
+				fontSize: 13,
 				cursor: "pointer"
+			},
+			advancedCard: {
+				border: "1px solid var(--dsw-alias-border-l2)",
+				borderRadius: 12,
+				padding: "8px 16px",
+				background: "var(--dsw-alias-bg-layer-1)",
+				display: "flex",
+				flexDirection: "column",
+				gap: 4
 			},
 			volumeRow: {
 				display: "flex",
@@ -1275,6 +1539,60 @@ window.__ModuleLoader__.load({
 			const [settings, setSettings] = useState(null);
 			const [status, setStatus] = useState("");
 			const [confirmDisable, setConfirmDisable] = useState(false);
+			const [holiday, setHoliday] = useState(null);
+			// Rapid toggling used to race: responses could land out of order and
+			// overwrite the newer choice. Writes are coalesced and serialized, and
+			// only the last response is allowed to update the view.
+			const settingsRef = useRef(null);
+			const writeState = useRef({ running: false, dirty: false });
+			const writeSeq = useRef(0);
+			const applySettings = (next) => {
+				settingsRef.current = next;
+				setSettings(next);
+			};
+			const scheduleWrite = () => {
+				const state = writeState.current;
+				state.dirty = true;
+				if (state.running) return;
+				state.running = true;
+				const drain = async () => {
+					while (state.dirty) {
+						state.dirty = false;
+						const payload = settingsRef.current;
+						const seq = (writeSeq.current += 1);
+						try {
+							const response = await fetch("/dsh-approval-popup/settings/set", {
+								method: "POST",
+								headers: { "content-type": "application/json" },
+								body: JSON.stringify({ settings: payload })
+							});
+							const body = await response.json();
+							if (!response.ok || body?.ok !== true) throw new Error("save failed");
+							// Never clobber a value the user changed meanwhile.
+							if (!state.dirty && seq === writeSeq.current) {
+								applySettings(body.settings);
+								setStatus(t("settings.saved"));
+							}
+						} catch {
+							if (!state.dirty && seq === writeSeq.current) setStatus(t("settings.error"));
+						}
+					}
+					state.running = false;
+				};
+				drain();
+			};
+
+			useEffect(() => {
+				if (!confirmDisable) return;
+				const onKeyDown = (event) => {
+					if (event.key === "Escape") {
+						event.stopPropagation();
+						setConfirmDisable(false);
+					}
+				};
+				window.addEventListener("keydown", onKeyDown, true);
+				return () => window.removeEventListener("keydown", onKeyDown, true);
+			}, [confirmDisable]);
 
 			useEffect(() => {
 				let stopped = false;
@@ -1286,7 +1604,7 @@ window.__ModuleLoader__.load({
 					.then((response) => response.json())
 					.then((body) => {
 						if (stopped) return;
-						if (body?.ok === true) setSettings(body.settings);
+						if (body?.ok === true) applySettings(body.settings);
 						else setStatus(t("settings.error"));
 					})
 					.catch(() => {
@@ -1297,23 +1615,94 @@ window.__ModuleLoader__.load({
 				};
 			}, []);
 
-			const update = async (key, value) => {
-				if (settings === null) return;
-				const next = { ...settings, [key]: value };
-				setSettings(next);
+			const update = (key, value) => {
+				const current = settingsRef.current;
+				if (current === null) return;
+				applySettings({ ...current, [key]: value });
 				setStatus(t("settings.saving"));
+				scheduleWrite();
+			};
+
+			const readHolidayFile = async (file) => {
+				const buffer = await file.arrayBuffer();
+				let text;
 				try {
-					const response = await fetch("/dsh-approval-popup/settings/set", {
+					text = new TextDecoder("utf-8", { fatal: true }).decode(buffer);
+				} catch {
+					text = new TextDecoder("gb18030").decode(buffer);
+				}
+				try {
+					const response = await fetch("/dsh-approval-popup/holidays/parse", {
 						method: "POST",
 						headers: { "content-type": "application/json" },
-						body: JSON.stringify({ settings: next })
+						body: JSON.stringify({ text })
+					});
+					setHoliday({ text, ...(await response.json()) });
+				} catch {
+					setHoliday({ text, ok: false, records: 0, errors: [{ code: "E01", line: 0 }] });
+				}
+			};
+
+			const applyHoliday = async () => {
+				if (holiday?.text === undefined) return;
+				try {
+					const response = await fetch("/dsh-approval-popup/holidays/apply", {
+						method: "POST",
+						headers: { "content-type": "application/json" },
+						body: JSON.stringify({ text: holiday.text })
 					});
 					const body = await response.json();
-					if (!response.ok || body?.ok !== true) throw new Error("save failed");
-					setSettings(body.settings);
-					setStatus(t("settings.saved"));
+					if (response.ok && body?.ok) setStatus(t("settings.holiday.applied"));
+					else setHoliday({ ...holiday, ...body, ok: false });
 				} catch {
-					setStatus(t("settings.error"));
+					setStatus(t("settings.holiday.errors"));
+				}
+			};
+
+			const exportHoliday = async () => {
+				try {
+					const response = await fetch("/dsh-approval-popup/holidays/export", {
+						method: "POST",
+						headers: { "content-type": "application/json" },
+						body: "{}"
+					});
+					const body = await response.json();
+					if (!response.ok || body?.ok !== true) return;
+					const url = URL.createObjectURL(new Blob([body.text], { type: "text/plain" }));
+					const link = document.createElement("a");
+					link.href = url;
+					link.download = "holidays.dat";
+					link.click();
+					URL.revokeObjectURL(url);
+				} catch {}
+			};
+
+			const resetHoliday = async () => {
+				try {
+					await fetch("/dsh-approval-popup/holidays/reset", {
+						method: "POST",
+						headers: { "content-type": "application/json" },
+						body: "{}"
+					});
+					setHoliday(null);
+				} catch {}
+			};
+
+			const requestPreview = async (kind) => {
+				try {
+					const response = await fetch("/dsh-approval-popup/preview", {
+						method: "POST",
+						headers: { "content-type": "application/json" },
+						body: JSON.stringify({ kind })
+					});
+					if (!response.ok) {
+						setStatus(t("settings.preview.busy"));
+						return;
+					}
+					const body = await response.json().catch(() => ({}));
+					setStatus(body?.skipped === "questionOff" ? t("settings.preview.questionOff") : "");
+				} catch {
+					setStatus(t("settings.preview.busy"));
 				}
 			};
 
@@ -1329,12 +1718,13 @@ window.__ModuleLoader__.load({
 				}
 			};
 
-			const soundRow = (labelKey, descKey, valueKey, enabledKey, volumeKey) =>
+			const soundRow = (labelKey, descKey, valueKey, enabledKey, volumeKey, first = false) =>
 				h(
 					"div",
 					{
 						style: {
 							...settingsStyles.settingRow,
+							...(first ? { borderTop: "none" } : null),
 							flexDirection: "column",
 							alignItems: "stretch",
 							gap: 10
@@ -1372,6 +1762,12 @@ window.__ModuleLoader__.load({
 					})
 				);
 
+			const autoTypes = [
+				["autoApproveReadOnly", "settings.autoApproveReadOnly", "settings.autoApproveReadOnlyDesc"],
+				["autoApproveGit", "settings.autoApproveGit", "settings.autoApproveGitDesc"],
+				["autoApproveNavigation", "settings.autoApproveNavigation", "settings.autoApproveNavigationDesc"]
+			];
+
 			if (settings === null) {
 				return h("div", { style: settingsStyles.root }, t("settings.loading"));
 			}
@@ -1384,32 +1780,41 @@ window.__ModuleLoader__.load({
 				confirmDisable
 					? h(
 							"div",
-							{ style: settingsStyles.warningBox, role: "alertdialog", "aria-modal": "false" },
-							h("div", { style: settingsStyles.warningTitle }, t("settings.disableHighRiskTitle")),
-							h("div", { style: settingsStyles.warningText }, t("settings.disableHighRiskBody")),
+							{
+								style: settingsStyles.modalOverlay,
+								onClick: (event) => {
+									if (event.target === event.currentTarget) setConfirmDisable(false);
+								}
+							},
 							h(
 								"div",
-								{ style: settingsStyles.warningActions },
+								{ style: settingsStyles.modalCard, role: "alertdialog", "aria-modal": "true" },
+								h("div", { style: settingsStyles.warningTitle }, t("settings.disableHighRiskTitle")),
+								h("div", { style: settingsStyles.warningText }, t("settings.disableHighRiskBody")),
 								h(
-									"button",
-									{
-										type: "button",
-										style: settingsStyles.warningCancel,
-										onClick: () => setConfirmDisable(false)
-									},
-									t("settings.cancel")
-								),
-								h(
-									"button",
-									{
-										type: "button",
-										style: settingsStyles.warningConfirm,
-										onClick: () => {
-											setConfirmDisable(false);
-											update("enabled", false);
-										}
-									},
-									t("settings.confirmDisable")
+									"div",
+									{ style: settingsStyles.warningActions },
+									h(
+										"button",
+										{
+											type: "button",
+											style: settingsStyles.warningCancel,
+											onClick: () => setConfirmDisable(false)
+										},
+										t("settings.cancel")
+									),
+									h(
+										"button",
+										{
+											type: "button",
+											style: settingsStyles.warningConfirm,
+											onClick: () => {
+												setConfirmDisable(false);
+												update("enabled", false);
+											}
+										},
+										t("settings.confirmDisable")
+									)
 								)
 							)
 						)
@@ -1437,52 +1842,6 @@ window.__ModuleLoader__.load({
 							h("span", { style: settingsStyles.choiceDesc }, t(option.descKey))
 						);
 					})
-				),
-				h("h4", { style: settingsStyles.sectionTitle }, t("settings.section.highRisk")),
-				h(
-					"div",
-					{ style: settingsStyles.card },
-					h(
-						"div",
-						{ style: { ...settingsStyles.settingRow, borderTop: "none" } },
-						h(
-							"span",
-							{ style: settingsStyles.text },
-							h("span", { style: { ...settingsStyles.label, fontWeight: 600 } }, t("settings.enabled")),
-							h("span", { style: settingsStyles.hint }, t("settings.enabledDesc"))
-						),
-						h(ToggleSwitch, {
-							checked: settings.enabled,
-							onChange: (value) => {
-								if (!value) {
-									setConfirmDisable(true);
-									return;
-								}
-								update("enabled", value);
-							}
-						})
-					),
-					h(
-						"div",
-						{
-							style: {
-								...settingsStyles.group,
-								...(settings.enabled ? null : settingsStyles.groupDisabled)
-							}
-						},
-						h("div", { style: settingsStyles.groupTitle }, t("settings.types")),
-						SETTINGS_ROWS.map(([key, labelKey, hintKey], index) =>
-							h(ToggleRow, {
-								key,
-								first: index === 0,
-								label: t(labelKey),
-								hint: t(hintKey),
-								checked: settings[key] === true,
-								disabled: !settings.enabled,
-								onChange: (value) => update(key, value)
-							})
-						)
-					)
 				),
 				h("h4", { style: settingsStyles.sectionTitle }, t("settings.section.color")),
 				h(
@@ -1554,7 +1913,40 @@ window.__ModuleLoader__.load({
 				h(
 					"div",
 					{ style: settingsStyles.card },
-					soundRow("settings.sound.normal", "settings.sound.normalDesc", "normalSound", "normalSoundEnabled", "normalSoundVolume"),
+					h(
+						"div",
+						{ style: { ...settingsStyles.settingRow, borderTop: "none", flexWrap: "wrap" } },
+						h(
+							"span",
+							{ style: settingsStyles.text },
+							h("span", { style: settingsStyles.label }, t("settings.preview")),
+							h("span", { style: settingsStyles.hint }, t("settings.preview.desc"))
+						),
+						h(
+							"div",
+							{ style: { display: "flex", gap: 8, flexWrap: "wrap" } },
+							h(
+								"button",
+								{ type: "button", style: settingsStyles.soundPreview, onClick: () => requestPreview("normal") },
+								t("settings.preview.normal")
+							),
+							h(
+								"button",
+								{ type: "button", style: settingsStyles.soundPreview, onClick: () => requestPreview("highRisk") },
+								t("settings.preview.highRisk")
+							),
+							h(
+								"button",
+								{ type: "button", style: settingsStyles.soundPreview, onClick: () => requestPreview("question") },
+								t("settings.preview.question")
+							)
+						)
+					)
+				),
+				h(
+					"div",
+					{ style: settingsStyles.card },
+					soundRow("settings.sound.normal", "settings.sound.normalDesc", "normalSound", "normalSoundEnabled", "normalSoundVolume", true),
 					soundRow("settings.sound.highRisk", "settings.sound.highRiskDesc", "highRiskSound", "highRiskSoundEnabled", "highRiskSoundVolume")
 				),
 				h("h4", { style: settingsStyles.sectionTitle }, t("settings.section.question")),
@@ -1587,7 +1979,7 @@ window.__ModuleLoader__.load({
 				h(
 					"div",
 					{ style: settingsStyles.card },
-					soundRow("settings.sound.question", "settings.sound.questionDesc", "questionSound", "questionSoundEnabled", "questionSoundVolume")
+					soundRow("settings.sound.question", "settings.sound.questionDesc", "questionSound", "questionSoundEnabled", "questionSoundVolume", true)
 				),
 				h("h4", { style: settingsStyles.sectionTitle }, t("settings.section.floating")),
 				h(
@@ -1712,9 +2104,265 @@ window.__ModuleLoader__.load({
 					)
 				),
 				h(
+					"details",
+					{
+						open: settings.advancedOpen === true,
+						onToggle: (event) => {
+							// React writes the open attribute on render, which fires toggle
+							// again; only persist a real user change.
+							const open = event.currentTarget.open;
+							if (open !== (settings.advancedOpen === true)) update("advancedOpen", open);
+						}
+					},
+					h(
+						"summary",
+						{
+							style: {
+								...settingsStyles.sectionTitle,
+								cursor: "pointer",
+								marginBottom: 10
+							}
+						},
+						t("settings.advanced")
+					),
+					h(
+						"div",
+						{ style: settingsStyles.advancedCard },
+						h(
+							"div",
+							{ style: { ...settingsStyles.settingRow, borderTop: "none" } },
+							h(
+								"span",
+								{ style: settingsStyles.text },
+								h("span", { style: settingsStyles.label }, t("settings.autoApprove")),
+								h("span", { style: settingsStyles.hint }, t("settings.autoApproveDesc"))
+							),
+							h(ToggleSwitch, {
+								checked: settings.autoApprove === true,
+								onChange: (value) => update("autoApprove", value)
+							})
+						),
+						h(
+							"div",
+							{ style: settingsStyles.group },
+							h("div", { style: settingsStyles.groupTitle }, t("settings.autoApproveTypes")),
+							autoTypes.map(([key, labelKey, hintKey], index) =>
+								h(ToggleRow, {
+									key,
+									first: index === 0,
+									label: t(labelKey),
+									hint: t(hintKey),
+									checked: settings[key] !== false,
+									disabled: settings.autoApprove !== true,
+									onChange: (value) => update(key, value)
+								})
+							)
+						),
+						h(
+							"div",
+							{ style: { ...settingsStyles.settingRow, flexDirection: "column", alignItems: "stretch" } },
+							h("span", { style: settingsStyles.label }, t("settings.analysisMode")),
+							h(
+								"div",
+								{ style: settingsStyles.themeGrid, role: "radiogroup" },
+								ANALYSIS_OPTIONS.map((option) => {
+									const selected = (settings.analysisMode ?? "ast") === option.id;
+									return h(
+										"button",
+										{
+											key: option.id,
+											type: "button",
+											role: "radio",
+											"aria-checked": selected,
+											style: {
+												...settingsStyles.choiceCard,
+												minHeight: 80,
+												...(selected ? settingsStyles.choiceCardSelected : null)
+											},
+											onClick: () => update("analysisMode", option.id)
+										},
+										h("span", { style: settingsStyles.choiceTitle }, t(option.labelKey)),
+										h("span", { style: settingsStyles.choiceDesc }, t(option.descKey))
+									);
+								})
+							)
+						),
+						h(
+							"div",
+							{ style: { ...settingsStyles.settingRow, flexDirection: "column", alignItems: "stretch" } },
+							h(
+								"div",
+								{
+									style: {
+										display: "flex",
+										alignItems: "center",
+										justifyContent: "space-between",
+										gap: 12
+									}
+								},
+								h(
+									"span",
+									{ style: settingsStyles.text },
+									h("span", { style: { ...settingsStyles.label, fontWeight: 600 } }, t("settings.enabled")),
+									h("span", { style: settingsStyles.hint }, t("settings.enabledDesc"))
+								),
+								h(ToggleSwitch, {
+									checked: settings.enabled,
+									onChange: (value) => {
+										if (!value) {
+											setConfirmDisable(true);
+											return;
+										}
+										update("enabled", value);
+									}
+								})
+							)
+						),
+						h(
+							"div",
+							{ style: settingsStyles.group },
+							h("div", { style: settingsStyles.groupTitle }, t("settings.types")),
+							SETTINGS_ROWS.map(([key, labelKey, hintKey], index) =>
+								h(ToggleRow, {
+									key,
+									first: index === 0,
+									label: t(labelKey),
+									hint: t(hintKey),
+									checked: settings[key] === true,
+									disabled: !settings.enabled,
+									onChange: (value) => update(key, value)
+								})
+							)
+						),
+						h(
+							"div",
+							{ style: { display: "flex", flexDirection: "column", gap: 10, padding: "12px 0 4px" } },
+							h("div", { style: settingsStyles.label }, t("settings.holiday.title")),
+							h("div", { style: settingsStyles.hint }, t("settings.holiday.hint")),
+							h(
+								"div",
+								{ style: { display: "flex", gap: 8, flexWrap: "wrap" } },
+								h(
+									"label",
+									{ style: { ...settingsStyles.soundPreview, display: "inline-block" } },
+									t("settings.holiday.import"),
+									h("input", {
+										type: "file",
+										accept: ".dat,.txt,text/plain",
+										style: { display: "none" },
+										onChange: (event) => {
+											const file = event.currentTarget.files?.[0];
+											if (file) readHolidayFile(file);
+										}
+									})
+								),
+								h("button", { type: "button", style: settingsStyles.soundPreview, onClick: exportHoliday }, t("settings.holiday.export")),
+								h("button", { type: "button", style: settingsStyles.soundPreview, onClick: resetHoliday }, t("settings.holiday.reset"))
+							),
+							holiday === null
+								? h("div", { style: settingsStyles.hint }, t("settings.holiday.empty"))
+								: h(
+										"div",
+										{ style: { display: "flex", flexDirection: "column", gap: 6 } },
+										h("div", { style: settingsStyles.hint }, t("settings.holiday.preview").replace("{records}", String(holiday.records ?? 0))),
+										(holiday.errors ?? []).length > 0
+											? h("div", { style: { ...settingsStyles.hint, color: "#dc2626" } }, `${t("settings.holiday.errors")}: ${holiday.errors.map((error) => `${error.code} @${error.line}`).join(", ")}`)
+											: null,
+										h(
+											"button",
+											{ type: "button", disabled: !holiday.ok, style: settingsStyles.soundPreview, onClick: applyHoliday },
+											t("settings.holiday.apply")
+										)
+									)
+						)
+					)
+				),
+				h(
 					"div",
 					{ style: settingsStyles.status },
 					status || (!settings.enabled ? t("settings.off") : "")
+				)
+			);
+		}
+
+		const panelStyles = {
+			overlay: {
+				position: "fixed",
+				inset: 0,
+				zIndex: 11000,
+				display: "flex",
+				alignItems: "center",
+				justifyContent: "center",
+				padding: 16,
+				background: "rgba(15, 23, 42, 0.55)",
+				backdropFilter: "blur(3px)"
+			},
+			card: {
+				display: "flex",
+				flexDirection: "column",
+				width: "min(96vw, 820px)",
+				maxHeight: "min(88vh, 860px)",
+				borderRadius: 16,
+				border: "1px solid var(--dsw-alias-border-l2)",
+				background: "var(--dsw-alias-bg-layer-1)",
+				boxShadow: "0 24px 60px rgba(0, 0, 0, 0.28)",
+				overflow: "hidden"
+			},
+			header: {
+				display: "flex",
+				alignItems: "center",
+				justifyContent: "space-between",
+				gap: 12,
+				padding: "12px 16px",
+				borderBottom: "1px solid var(--dsw-alias-border-l2)"
+			},
+			title: { fontSize: 14, fontWeight: 600, color: "var(--dsw-alias-label-primary)" },
+			close: {
+				border: "none",
+				background: "transparent",
+				color: "var(--dsw-alias-label-secondary)",
+				fontSize: 18,
+				lineHeight: "20px",
+				cursor: "pointer",
+				padding: "0 4px"
+			},
+			body: { padding: 16, overflowY: "auto" }
+		};
+
+		/** The floating overlay's menu opens the approval settings in-app. */
+		function SettingsPanel({ t, onClose }) {
+			useEffect(() => {
+				const onKeyDown = (event) => {
+					if (event.key === "Escape") {
+						event.stopPropagation();
+						onClose();
+					}
+				};
+				window.addEventListener("keydown", onKeyDown, true);
+				return () => window.removeEventListener("keydown", onKeyDown, true);
+			}, [onClose]);
+			return h(
+				"div",
+				{
+					style: panelStyles.overlay,
+					onClick: (event) => {
+						if (event.target === event.currentTarget) onClose();
+					}
+				},
+				h(
+					"div",
+					{ style: panelStyles.card, role: "dialog", "aria-modal": "true", "aria-label": t("settings.title") },
+					h(
+						"div",
+						{ style: panelStyles.header },
+						h("span", { style: panelStyles.title }, t("settings.title")),
+						h(
+							"button",
+							{ type: "button", style: panelStyles.close, onClick: onClose, "aria-label": t("settings.closePanel") },
+							"×"
+						)
+					),
+					h("div", { style: panelStyles.body }, h(SettingsPage, { t }))
 				)
 			);
 		}
