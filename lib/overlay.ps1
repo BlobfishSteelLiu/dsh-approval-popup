@@ -792,6 +792,18 @@ public class DshMenuForm : Form {
         $script:shown = $false
     }
 
+    function Test-HostAlive([int]$processId) {
+        # The DSH host that spawned this overlay; a dead host must take the
+        # overlay with it (the plugin may have been uninstalled mid-session).
+        if ($processId -le 0) { return $true }
+        try {
+            $null = [System.Diagnostics.Process]::GetProcessById($processId)
+            return $true
+        } catch {
+            return $false
+        }
+    }
+
     function Apply-State($state) {
         $script:state = $state
         $visible = ($state.enabled -eq $true) -and (($state.condition -eq 'always') -or ($state.appVisible -ne $true))
@@ -844,8 +856,19 @@ public class DshMenuForm : Form {
                     }
                 } catch {}
             }
-            if (-not (Test-Path $statePath)) { Hide-OverlayWindow; return }
+            if (-not (Test-Path $statePath)) {
+                # The plugin may have been uninstalled; only give up after ~28s.
+                $script:staleTicks++
+                if ($script:staleTicks -gt 40) { $form.Close() }
+                Hide-OverlayWindow
+                return
+            }
             $state = Get-Content -Raw -LiteralPath $statePath -Encoding UTF8 | ConvertFrom-Json
+            # Parent check: never outlive the DSH host that started us.
+            if (-not (Test-HostAlive ([int]$state.dshPid))) {
+                try { $form.Close() } catch {}
+                return
+            }
             $now = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
             if ([double]$state.ts -lt ($script:startedAt - 10000)) {
                 Hide-OverlayWindow
