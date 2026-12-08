@@ -149,6 +149,14 @@ dsh plugin --profile web add dsh-approval-popup
 
 Desktop 用户直接在 **设置 → 插件** 中安装；profile 名不是 `web` 时替换为实际名称。
 
+想提前试测试版，用 `next` 标签（每个 Beta 都会推到 npm 的 `next`，稳定版才进 `latest`）：
+
+```powershell
+dsh plugin --profile web add dsh-approval-popup@next
+```
+
+`@next` 指向最近的测试版；当前还没有更新的测试版时，它与 `latest` 一致。稳定版请用默认的 `latest`。
+
 仓库内开发安装（npm 发布包不含 `scripts/`）：
 
 ```powershell
