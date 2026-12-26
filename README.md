@@ -8,15 +8,18 @@
 >
 > Feedback: [GitHub Issues](https://github.com/BlobfishSteelLiu/dsh-approval-popup/issues). Due to school, the developer reviews and replies to feedback only during winter/summer/spring/autumn breaks, weekends, and public holidays. Response times on ordinary days and release cadence are not guaranteed. Security-related reports (for example, a high-risk operation classified as normal, or an approval bypass) are prioritized; please prefix the title with [Security].
 
-DeepSeek Harness 权限提升（sandbox escalation）审批的双界面插件，**仅支持 Windows**：
+DeepSeek Harness 的审批与状态悬浮窗插件，**仅支持 Windows**。核心功能一眼看完：
 
+- **高危检测**：所有 shell 命令语言（pwsh / bash / sh / cmd 等）先翻译成 PowerShell，再由真实 PowerShell AST 做三态判定：`high` / `safe` / `unknown`。**`unknown` 一律按高危处理**（含解析失败、未知命令、`python -c` 等其他语言、嵌套解释器、未知方法调用、输出重定向），不随分类开关降级；**挂起或终止进程判高危**。8 类开关（删除、注册表、系统文件、权限、磁盘、动态执行、数据外发、进程）＋可选 Agent 复核（只升不降）。
 - **应用内弹窗**：全局层，任何对话的审批都会显示在 DSH 页面中央，带**会话标题**、工作区、发起工具、申请说明。
 - **应用外提醒**：应用不可见时按设置选择「关闭 / 系统通知 / 顶级窗口」。默认「系统通知」在屏幕右下角滑入、不抢操作、自动消失，点击只会切回 DSH，不直接审批；右上角 × 可提前关闭。「顶级窗口」才会弹出可审批的原生 WinForms 窗口。应用在前台时只显示应用内弹窗。
+- **拒绝理由**：应用内弹窗与原生窗口、预览里都能直接填写；随拒绝作为用户插话发给 Agent。
+- **自动审批**（默认关闭）：只自动放行 AST 证明为 `safe` 的命令（只读白名单、无未知成员调用、无输出重定向）；**所有不确定一律转人工**。可按「只读文件命令 / Git 只读子命令 / 导航与输出」分别开启。
 - **应用外提问提醒**：Agent 调用 `ask_user_question` 时，应用不可见会弹出问号气泡；点击切回 DSH 回答，不会代替你回答，可在设置中关闭。
 - **操作应用审批（DSH 自动电脑操作）**：模型申请访问应用（`cua-app-access`）或申请系统键鼠（`cua-system-input`）时，宿主接管 DSH 的审批问题，走和提权审批一样的弹窗流程。提醒仍按**高危语义**（折叠悬浮窗闪红色），但弹窗样式与提示音在「权限审批」页内的独立「**操作应用审批**」模块里单独配置；弹窗**不显示原始命令**，可以填写拒绝理由，也可按设置「记住对此应用的选择」（始终允许 / 始终拒绝）。
-- **Agent 状态悬浮窗**：置顶、不抢焦点、不进入任务栏和托盘；白底黑字、左侧主题色条，显示会话名、模型、Agent 状态、余额/峰谷、轮数和 token。多会话可展开，空闲会话自动隐藏；支持拖动和四角等比缩放。
-- **深浅色模式**：审批弹窗支持浅色、深色和跟随 DSH；设置页的深浅色、高危开关、主题色、批准提醒、提问提醒、悬浮窗均集中在一页。
-- **提示音**：常规批准、高危批准、提问可分别选择五种预设、独立开关并调节 0–100% 音量，支持试听。默认常规批准「清脆」、高危批准「上扬」、提问「柔和」。
+- **Agent 状态悬浮窗**：置顶、不抢焦点、不进入任务栏和托盘；白底黑字、左侧主题色条，显示会话名、模型、Agent 状态、余额/峰谷、轮数和 token。多会话可展开，空闲会话自动隐藏；支持拖动、四角等比缩放、位置记忆与**贴边隐藏圆**（三条旋转光带）。**有提问、提权或操作应用请求时折叠圆按主题色闪烁，高危与操作应用请求闪红**；右键菜单可关闭、返回、打开设置和四个预览。
+- **深浅色模式与主题色**：审批弹窗支持浅色、深色和跟随 DSH；常规请求 4 色主题；操作应用审批有独立强调色与深浅色。
+- **提示音**：常规批准、高危批准、提问、操作应用各有独立开关、五种预设、0–100% 音量与试听。
 - **余额与峰谷**：悬浮窗显示缓存/实时余额和高峰/低谷；余额每 15 秒重试、成功后每 60 秒刷新，峰谷按 DSH 当前定价窗口与法定节假日计算，也可在设置中手动强制高峰/低谷。
 
 两边回答的是**同一个**待审批请求：先答者生效，另一边在下次轮询时自动关闭，不会重复审批。

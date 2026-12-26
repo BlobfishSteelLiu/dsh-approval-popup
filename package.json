@@ -1,7 +1,7 @@
 {
   "name": "dsh-approval-popup",
-  "version": "1.7.0-Beta4",
-  "description": "Shows DeepSeek Harness sandbox permission escalations and computer-use app access approvals as a global in-app modal and a native Windows dialog, with semantic high-risk detection and per-category switches.",
+  "version": "1.7.0",
+  "description": "Windows approval UI and status overlay for DeepSeek Harness: sandbox escalations and computer-use app access approvals, AST-based high-risk detection, opt-in auto-approval for proven-safe commands, rejection reasons, and a floating overlay.",
   "type": "module",
   "main": "lib/index.js",
   "scripts": {
