@@ -8,7 +8,9 @@ const base = {
   autoApproveNavigation: true,
   analysisMode: 'ast'
 };
-const entry = (command, toolName = 'pwsh') => ({ highRisk: false, toolName, commandText: command });
+// `verdict: 'safe'` is what the AST analyzer returns for a read-only command;
+// without it (unknown verdict) the request must always go to a human.
+const entry = (command, toolName = 'pwsh') => ({ highRisk: false, verdict: 'safe', toolName, commandText: command });
 
 assert.equal(shouldAutoApprove(entry('ls'), base), true);
 assert.equal(shouldAutoApprove(entry('Get-ChildItem'), base), true);
@@ -26,5 +28,8 @@ assert.equal(shouldAutoApprove(entry('ls | more'), base), false);
 assert.equal(shouldAutoApprove(entry('git push'), base), false);
 assert.equal(shouldAutoApprove(entry('rm -rf x'), base), false);
 assert.equal(shouldAutoApprove({ ...entry('ls'), highRisk: true }, base), false);
+assert.equal(shouldAutoApprove({ ...entry('ls'), verdict: 'unknown' }, base), false);
+assert.equal(shouldAutoApprove({ highRisk: false, toolName: 'pwsh', commandText: 'ls' }, base), false);
+assert.equal(shouldAutoApprove({ ...entry('ls'), verdict: 'high' }, base), false);
 
 console.log('auto-approve test passed');

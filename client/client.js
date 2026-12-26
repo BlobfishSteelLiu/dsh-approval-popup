@@ -165,7 +165,22 @@ window.__ModuleLoader__.load({
 			"settings.disableHighRiskBody": "关闭后，所有权限请求都会按常规处理：不再标红、不再禁用键盘批准，也不区分高危类别。",
 			"settings.cancel": "取消",
 			"settings.confirmDisable": "确认关闭",
-			"settings.closePanel": "关闭设置"
+			"settings.closePanel": "关闭设置",
+			"settings.process": "进程挂起与终止",
+			"settings.processDesc": "Suspend-Process、pssuspend、kill -STOP/SIGSTOP、Stop-Process 等。",
+			"settings.section.app": "操作应用审批",
+			"settings.app.enabled": "接管操作应用审批",
+			"settings.app.enabledDesc": "模型申请操作应用时，用本插件的弹窗、提示音与拒绝理由接管 DSH 的审批；关闭后交回 DSH 原生卡片。",
+			"settings.app.remember": "允许「记住对此应用的选择」",
+			"settings.app.rememberDesc": "允许时勾选可写成始终允许，拒绝时勾选可写成始终拒绝；后续会话沿用。",
+			"settings.app.hint": "操作应用请求按高危语义处理：播放高危提示音，折叠悬浮窗闪红色；弹窗使用当前主题色的常规样式，不显示原始命令。",
+			"settings.app.preview": "预览操作应用审批",
+			"app.title": "操作应用请求",
+			"app.lead": "模型请求使用自动电脑操作访问以下应用。允许后，它可以在本次会话中查看并控制该应用。",
+			"app.question": "允许智能体操作此应用吗？",
+			"app.allow": "本会话允许",
+			"app.remember": "记住对此应用的选择（后续会话沿用）",
+			"app.noCode": "不显示原始命令"
 		};
 
 		const en = {
@@ -317,7 +332,22 @@ window.__ModuleLoader__.load({
 			"settings.disableHighRiskBody": "All permission requests will be treated as normal requests: no red styling, no keyboard approval lockout, and no risk categories.",
 			"settings.cancel": "Cancel",
 			"settings.confirmDisable": "Turn off",
-			"settings.closePanel": "Close settings"
+			"settings.closePanel": "Close settings",
+			"settings.process": "Process suspension and termination",
+			"settings.processDesc": "Suspend-Process, pssuspend, kill -STOP/SIGSTOP, Stop-Process, and similar.",
+			"settings.section.app": "App operation approvals",
+			"settings.app.enabled": "Take over app operation approvals",
+			"settings.app.enabledDesc": "Use this plugin's popup, sound, and rejection reason when the model asks to operate an app; turn off to hand it back to DSH's own card.",
+			"settings.app.remember": "Offer “Remember this choice for this app”",
+			"settings.app.rememberDesc": "When checked, allow/deny can become always-allow or always-deny and is reused in later sessions.",
+			"settings.app.hint": "App requests are treated as high risk for alerts: high-risk sound and a red flashing folded overlay. The dialog keeps the normal theme-colour style and never shows a raw command.",
+			"settings.app.preview": "Preview app operation approval",
+			"app.title": "App operation request",
+			"app.lead": "The model wants to use computer control on this application. If allowed, it can view and operate the app for this session.",
+			"app.question": "Allow the agent to operate this application?",
+			"app.allow": "Allow for this session",
+			"app.remember": "Remember this choice for this app (later sessions too)",
+			"app.noCode": "No raw command is shown"
 		};
 
 		const styles = {
@@ -516,15 +546,17 @@ window.__ModuleLoader__.load({
 
 		function Dialog({ pending, t }) {
 			const preview = pending.preview === true;
+			const isApp = pending.kind === "app";
 			const [busy, setBusy] = useState(false);
 			const [error, setError] = useState(null);
 			const [selected, setSelected] = useState("reject");
 			const [showReason, setShowReason] = useState(false);
 			const [reasonText, setReasonText] = useState("");
+			const [remember, setRemember] = useState(false);
 			const rejectRef = useRef(null);
 			const allowRef = useRef(null);
 
-			const answer = async (outcome, text = "") => {
+			const answer = async (outcome, text = "", rememberChoice = false) => {
 				if (busy) return;
 				setBusy(true);
 				setError(null);
@@ -532,7 +564,12 @@ window.__ModuleLoader__.load({
 					const response = await fetch("/dsh-approval-popup/answer", {
 						method: "POST",
 						headers: { "content-type": "application/json" },
-						body: JSON.stringify({ key: pending.key, outcome, reason: text })
+						body: JSON.stringify({
+							key: pending.key,
+							outcome,
+							reason: text,
+							...(isApp ? { remember: rememberChoice === true } : {})
+						})
 					});
 					if (!response.ok) throw new Error(`HTTP ${response.status}`);
 				} catch (cause) {
@@ -630,7 +667,11 @@ window.__ModuleLoader__.load({
 				if (event.key === "Enter") {
 					event.preventDefault();
 					event.stopPropagation();
-					answer(selected === "allow" ? "allowed-once" : "rejected", selected === "allow" ? "" : reasonText);
+					answer(
+						selected === "allow" ? "allowed-once" : "rejected",
+						selected === "allow" ? "" : reasonText,
+						remember
+					);
 				}
 			};
 			// Capture at the document level so the keys work regardless of which
@@ -638,7 +679,7 @@ window.__ModuleLoader__.load({
 			useEffect(() => {
 				document.addEventListener("keydown", handleKeys, true);
 				return () => document.removeEventListener("keydown", handleKeys, true);
-			}, [highRisk, selected, busy]);
+			}, [highRisk, selected, busy, remember, reasonText, isApp]);
 			useEffect(() => {
 				const previous = document.body.style.overflow;
 				document.body.style.overflow = "hidden";
@@ -699,7 +740,7 @@ window.__ModuleLoader__.load({
 								disabled: busy,
 								style: rejectStyle,
 								onFocus: () => setSelected("reject"),
-								onClick: () => answer("rejected", reasonText)
+								onClick: () => answer("rejected", reasonText, remember)
 							},
 							t("reject")
 						),
@@ -713,9 +754,9 @@ window.__ModuleLoader__.load({
 								style: allowStyle,
 								onFocus: () => setSelected("allow"),
 								onKeyDown: highRisk ? blockKeyboardApproval : undefined,
-								onClick: () => answer("allowed-once")
+								onClick: () => answer("allowed-once", "", remember)
 							},
-							busy ? t("submitting") : t("allow")
+							busy ? t("submitting") : isApp ? (pending.appAllow || t("app.allow")) : t("allow")
 						)
 					);
 
@@ -739,7 +780,7 @@ window.__ModuleLoader__.load({
 						},
 						role: "dialog",
 						"aria-modal": "true",
-						"aria-label": t("title")
+						"aria-label": isApp ? t("app.title") : t("title")
 					},
 					h(
 						"div",
@@ -752,7 +793,7 @@ window.__ModuleLoader__.load({
 									...(highRisk ? { color: "#ffffff" } : light ? { color: "#111827" } : null)
 								}
 							},
-							t("title")
+							isApp ? t("app.title") : t("title")
 						),
 						h(
 							"p",
@@ -766,7 +807,7 @@ window.__ModuleLoader__.load({
 											: null)
 								}
 							},
-							t("lead")
+							isApp ? t("app.lead") : t("lead")
 						)
 					),
 					h(
@@ -783,8 +824,56 @@ window.__ModuleLoader__.load({
 									color: accent.text
 								}
 							},
-							t("badge")
+							isApp ? (pending.appAllow || t("app.allow")) : t("badge")
 						),
+						isApp
+							? h(
+									"div",
+									{
+										style: {
+											display: "flex",
+											alignItems: "center",
+											gap: 10,
+											padding: "12px 14px",
+											borderRadius: 12,
+											border: `1px solid ${accent.hex}`,
+											background: light ? "#f8fafc" : "rgba(148, 163, 184, 0.08)"
+										}
+									},
+									h(
+										"span",
+										{ style: { fontSize: 22, lineHeight: "28px", flex: "none", color: accent.hex } },
+										"\u25A3"
+									),
+									h(
+										"div",
+										{ style: { display: "flex", flexDirection: "column", gap: 2, minWidth: 0 } },
+										h(
+											"span",
+											{
+												style: {
+													fontSize: 11,
+													lineHeight: "16px",
+													color: "var(--dsw-alias-label-tertiary, #6b7280)"
+												}
+											},
+											t("app.title")
+										),
+										h(
+											"span",
+											{
+												style: {
+													fontSize: 17,
+													fontWeight: 700,
+													lineHeight: "24px",
+													wordBreak: "break-word"
+												}
+											},
+											String(pending.appName ?? "")
+										)
+									)
+								)
+							: null,
 						h(
 							"div",
 							{ style: styles.warningRow },
@@ -806,29 +895,63 @@ window.__ModuleLoader__.load({
 										minWidth: 0
 									}
 								},
-								h(
-									"div",
-									{
-										style: {
-											...styles.reasonLabel,
-											color: highRisk ? "#000000" : light ? "#334155" : "#ffffff"
-										}
-									},
-									t("reason")
-								),
-								h(
-									"div",
-									{
-										style: {
-											...styles.reason,
-											color: highRisk ? "#000000" : light ? "#1f2937" : "#ffffff"
-										}
-									},
-									String(reason)
-								)
+								isApp
+									? h(
+											React.Fragment,
+											null,
+											h(
+												"div",
+												{
+													style: {
+														...styles.reason,
+														fontWeight: 600,
+														color: highRisk ? "#000000" : light ? "#1f2937" : "#ffffff"
+													}
+												},
+												String(pending.appQuestion ?? reason)
+											),
+											typeof pending.appDetail === "string" && pending.appDetail !== ""
+												? h(
+														"div",
+														{
+															style: {
+																...styles.reason,
+																marginTop: 6,
+																fontSize: 12,
+																color: highRisk ? "#000000" : light ? "#334155" : "#cbd5e1"
+															}
+														},
+														String(pending.appDetail)
+													)
+												: null
+										)
+									: h(
+											React.Fragment,
+											null,
+											h(
+												"div",
+												{
+													style: {
+														...styles.reasonLabel,
+														color: highRisk ? "#000000" : light ? "#334155" : "#ffffff"
+													}
+												},
+												t("reason")
+											),
+											h(
+												"div",
+												{
+													style: {
+														...styles.reason,
+														color: highRisk ? "#000000" : light ? "#1f2937" : "#ffffff"
+													}
+												},
+												String(reason)
+											)
+										)
 							)
 						),
-						pending.command
+						!isApp && pending.command
 							? h(
 									"details",
 									{ style: { marginTop: 8, color: light ? "#334155" : "#cbd5e1" } },
@@ -876,6 +999,29 @@ window.__ModuleLoader__.load({
 										{ style: { ...styles.reason, fontSize: 12, color: highRisk ? "#ffffff" : light ? "#1f2937" : "#e2e8f0" } },
 										String(pending.agentReason)
 									)
+								)
+							: null,
+						isApp && pending.appRemember === true && !preview
+							? h(
+									"label",
+									{
+										style: {
+											display: "flex",
+											alignItems: "center",
+											gap: 8,
+											fontSize: 12,
+											lineHeight: "18px",
+											cursor: "pointer",
+											marginTop: 2,
+											color: light ? "#334155" : "var(--dsw-alias-label-secondary, #cbd5e1)"
+										}
+									},
+									h("input", {
+										type: "checkbox",
+										checked: remember,
+										onChange: (event) => setRemember(event.currentTarget.checked)
+									}),
+									t("app.remember")
 								)
 							: null,
 						preview
@@ -1044,7 +1190,8 @@ window.__ModuleLoader__.load({
 			["permissions", "settings.permissions", "settings.permissionsDesc"],
 			["disk", "settings.disk", "settings.diskDesc"],
 			["dynamic", "settings.dynamic", "settings.dynamicDesc"],
-			["outbound", "settings.outbound", "settings.outboundDesc"]
+			["outbound", "settings.outbound", "settings.outboundDesc"],
+			["process", "settings.process", "settings.processDesc"]
 		];
 
 		const ACCENT_OPTIONS = [
@@ -1939,6 +2086,11 @@ window.__ModuleLoader__.load({
 								"button",
 								{ type: "button", style: settingsStyles.soundPreview, onClick: () => requestPreview("question") },
 								t("settings.preview.question")
+							),
+							h(
+								"button",
+								{ type: "button", style: settingsStyles.soundPreview, onClick: () => requestPreview("app") },
+								t("settings.app.preview")
 							)
 						)
 					)
@@ -1980,6 +2132,62 @@ window.__ModuleLoader__.load({
 					"div",
 					{ style: settingsStyles.card },
 					soundRow("settings.sound.question", "settings.sound.questionDesc", "questionSound", "questionSoundEnabled", "questionSoundVolume", true)
+				),
+				h("h4", { style: settingsStyles.sectionTitle }, t("settings.section.app")),
+				h(
+					"div",
+					{ style: settingsStyles.card },
+					h(
+						"div",
+						{ style: { ...settingsStyles.settingRow, borderTop: "none" } },
+						h(
+							"span",
+							{ style: settingsStyles.text },
+							h("span", { style: settingsStyles.label }, t("settings.app.enabled")),
+							h("span", { style: settingsStyles.hint }, t("settings.app.enabledDesc"))
+						),
+						h(ToggleSwitch, {
+							checked: settings.appApprovalEnabled !== false,
+							onChange: (value) => update("appApprovalEnabled", value)
+						})
+					),
+					h(
+						"div",
+						{ style: settingsStyles.settingRow },
+						h(
+							"span",
+							{ style: settingsStyles.text },
+							h("span", { style: settingsStyles.label }, t("settings.app.remember")),
+							h("span", { style: settingsStyles.hint }, t("settings.app.rememberDesc"))
+						),
+						h(ToggleSwitch, {
+							checked: settings.appApprovalRemember !== false,
+							disabled: settings.appApprovalEnabled === false,
+							onChange: (value) => update("appApprovalRemember", value)
+						})
+					),
+					h(
+						"div",
+						{ style: { ...settingsStyles.settingRow, flexWrap: "wrap" } },
+						h(
+							"span",
+							{ style: settingsStyles.text },
+							h("span", { style: settingsStyles.hint }, t("settings.app.hint"))
+						),
+						h(
+							"button",
+							{
+								type: "button",
+								disabled: settings.appApprovalEnabled === false,
+								style: {
+									...settingsStyles.soundPreview,
+									...(settings.appApprovalEnabled === false ? { opacity: 0.55, cursor: "default" } : null)
+								},
+								onClick: () => requestPreview("app")
+							},
+							t("settings.app.preview")
+						)
+					)
 				),
 				h("h4", { style: settingsStyles.sectionTitle }, t("settings.section.floating")),
 				h(

@@ -159,10 +159,17 @@ writeFileSync(
   JSON.stringify({ enabled: true, autoApprove: true, autoApproveReadOnly: true, autoApproveGit: true, analysisMode: 'ast' }),
   'utf8'
 );
-const autoPromise = listener(approvalRequest('call-auto', 'bash', 'ls'));
-assert.equal(await autoPromise, 'allowed-once');
+// The fake SystemRoot above makes the PowerShell analyzer unavailable. The
+// fail-safe answer is "unknown", which is high risk and never auto-approved:
+// even the auto-approve whitelist must not bypass an uncertain verdict.
+const autoController = new AbortController();
+const autoPromise = listener({ ...approvalRequest('call-auto', 'bash', 'ls'), signal: autoController.signal });
+const autoPoll = await call(native.route, '/dsh-approval-popup/poll', { visible: true });
+assert.equal(autoPoll.value.pending.highRisk, true);
+autoController.abort();
+await autoPromise;
 const autoLines = readFileSync(logPath, 'utf8').trim().split('\n').map((line) => JSON.parse(line));
-assert.equal(autoLines.at(-1).level, 'auto');
+assert.equal(autoLines.at(-1).level, 'high-risk');
 assert.equal(autoLines.at(-1).channel, 'ast');
 
 // Preview mirrors the configured surfaces: the question reminder reports when it

@@ -13,6 +13,7 @@ DeepSeek Harness 权限提升（sandbox escalation）审批的双界面插件，
 - **应用内弹窗**：全局层，任何对话的审批都会显示在 DSH 页面中央，带**会话标题**、工作区、发起工具、申请说明。
 - **应用外提醒**：应用不可见时按设置选择「关闭 / 系统通知 / 顶级窗口」。默认「系统通知」在屏幕右下角滑入、不抢操作、自动消失，点击只会切回 DSH，不直接审批；右上角 × 可提前关闭。「顶级窗口」才会弹出可审批的原生 WinForms 窗口。应用在前台时只显示应用内弹窗。
 - **应用外提问提醒**：Agent 调用 `ask_user_question` 时，应用不可见会弹出问号气泡；点击切回 DSH 回答，不会代替你回答，可在设置中关闭。
+- **操作应用审批（DSH 自动电脑操作）**：模型申请访问应用（`cua-app-access`）或申请系统键鼠（`cua-system-input`）时，宿主接管 DSH 的审批问题，走和提权审批一样的提示音 + 弹窗流程。提醒按**高危语义**处理（播放高危提示音、折叠悬浮窗闪红色），但弹窗采用当前主题色的**常规样式**、**不显示原始命令**；可以填写拒绝理由，也可按设置「记住对此应用的选择」（始终允许 / 始终拒绝）。
 - **Agent 状态悬浮窗**：置顶、不抢焦点、不进入任务栏和托盘；白底黑字、左侧主题色条，显示会话名、模型、Agent 状态、余额/峰谷、轮数和 token。多会话可展开，空闲会话自动隐藏；支持拖动和四角等比缩放。
 - **深浅色模式**：审批弹窗支持浅色、深色和跟随 DSH；设置页的深浅色、高危开关、主题色、批准提醒、提问提醒、悬浮窗均集中在一页。
 - **提示音**：常规批准、高危批准、提问可分别选择五种预设、独立开关并调节 0–100% 音量，支持试听。默认常规批准「清脆」、高危批准「上扬」、提问「柔和」。
@@ -50,32 +51,24 @@ DeepSeek Harness 权限提升（sandbox escalation）审批的双界面插件，
 - 应用内申请说明区：**常规请求为深色底 + 白色文字**；**高危请求为浅色底 + 黑色文字**。
 - **拒绝理由两边都能填**：应用内弹窗点「填写拒绝理由」展开输入框；系统原生窗口点「填写拒绝理由」后窗口向下展开一行输入区（默认收起，保持紧凑），理由随拒绝一起提交，作为用户插话发给 Agent。
 - **原始命令两边都能看**：应用内弹窗有「原始命令」折叠区；系统原生窗口有「查看原始命令」入口，展开后显示等宽字体的只读源码。
-- **预览按当前设置展示**：设置页的「预览常规 / 预览高危 / 预览提问」会按「应用外提醒」的实际选择一并弹出系统通知或原生窗口，并使用当前主题与强调色；预览不产生任何审批结果。
-- **悬浮窗右键菜单**：关闭悬浮窗 ┊ **返回** / 返回并打开审批设置 ┊ 三个预览；鼠标停在展开按钮上会恢复普通箭头并提亮按钮，移开回到移动十字。
+- **预览按当前设置展示**：设置页的「预览常规 / 预览高危 / 预览提问 / 预览操作应用审批」会按「应用外提醒」的实际选择一并弹出系统通知或原生窗口，并使用当前主题与强调色；预览不产生任何审批结果。
+- **悬浮窗右键菜单**：关闭悬浮窗 ┊ **返回** / 返回并打开审批设置 ┊ 四个预览；鼠标停在展开按钮上会恢复普通箭头并提亮按钮，移开回到移动十字。
 - **悬浮窗记得上次位置**：拖动或缩放结束后保存，下次启动回到同一位置（多显示器按保存时所在屏幕收敛）。
 - **贴边隐藏**：右键菜单可把悬浮窗收成贴边圆（直径 = 卡片高度一半，贴边矩形用主题色淡底、圆心是完整鲸鱼图标）；Agent 工作时圆环换成三条等距旋转光带，空闲时恢复素色圆环；左键点圆展开回原位，隐藏状态重启后保留。
+- **折叠圆告警闪烁**：有提问、提权请求或操作应用请求时，贴边圆以**主题色**脉冲闪烁（光晕、圆环与三条光带随呼吸变亮变暗）；高危提权与所有操作应用请求改为**警示红**闪烁；请求结束即恢复。
 - **预览同一时间只开一个**：已有预览或真实审批在显示时，再点预览会提示「已有审批或预览在显示」；应用内预览关闭会同时收起应用外窗口/气泡，关掉应用外窗口或气泡则应用内预览一起消失。
 
 高危判定**以实际工具调用参数为准**：宿主按审批请求的 `callId` 回溯会话里的 `tool/call` 事件，读取真实 `command` / `path` 等参数。
 
-对 PowerShell 命令（`pwsh` / `powershell`）使用**真实 PowerShell AST 做语义分析**：
+所有 shell 命令语言最终都交给**同一个 PowerShell AST 分析器**：
 
-- 解析所有 `CommandAst`，识别 `Remove-Item`、`Clear-Content`、`Format-Volume` 等破坏性 cmdlet；
-- 解析别名（`ri`、`rm`、`del`、`erase`、`rd` 等）到真实命令；
-- 检查 `copy/move/rename/new/set-content` 等修改命令的目标是否为 `HKLM:`、`HKCU:`、`System32`、`Windows`、`Program Files`、`ProgramData` 等受保护位置；
-- 检查嵌套的 `cmd /c del`、`powershell -Command ...`；
-- 检查 `[System.IO.File]::Delete(...)`、`[Microsoft.Win32.Registry]...SetValue(...)` 等 .NET 方法调用；
-- `Invoke-Expression` / `iex` 动态执行直接判高危。
+- `pwsh` / `powershell` 直接解析；
+- `bash` / `sh` / `zsh` / `dash` / `ksh` / `fish` 与 `cmd` 先**翻译成等价的 PowerShell**（`rm -rf` → `Remove-Item -Recurse -Force`、`rd /s /q` → `Remove-Item …`、`kill -STOP` → `Suspend-Process`、保留 `git push` / `robocopy /MIR` / `curl -d` 等语义），并展开 `$(...)`、反引号、`bash -c`、`cmd /c`、`eval`、`xargs` 里的嵌套命令递归分析。
+- 解析所有 `CommandAst` 与 `.NET` 成员调用：破坏性 cmdlet（删除 / 格式化 / 注册表 / 权限 / 磁盘）、受保护路径修改、`[System.IO.File]::Delete(...)` / `Registry ... SetValue(...)` / `NtSuspendProcess(...)`、`Invoke-Expression` / `Invoke-Command`、数据外发（上传、`git push`、`gh release` 等）、**进程挂起与终止**（`Suspend-Process`、`pssuspend`、`kill -STOP` / `SIGSTOP`、`Stop-Process` 等）。
+- **三态判定**：`high` 命中已知危险；`safe` 仅当脚本里每一条命令都在只读白名单内、没有未知成员调用、也没有输出文件重定向；其他一律 `unknown`。宿主把 `unknown`（解析失败、未归类命令、`python -c` 等其他语言代码、嵌套解释器、未知方法调用…）**一律按高危处理**，且不随分类开关降级；分析器超时 / 缺失 / 异常同样是 `unknown`。
+- **自动批准只认 `safe`**：`unknown`、高危、非 shell 工具一律转人工；`analysisMode` 不是「仅 AST」时也不会自动批准。
 
-对 Bash（`bash` / `sh` / `zsh` / `dash` / `ksh` / `fish`）使用轻量命令 AST：解析引号、管道、命令分隔符、重定向、`$(...)`/反引号命令替换，以及 `bash -c`、`cmd /c`、`eval`、`xargs` 等嵌套命令。除普通 `rm` 外，专门识别：
-
-- `robocopy src dst /MIR`（镜像同步会删除目标端多余文件）
-- `git clean -fdx`（强制清空未跟踪和忽略文件）
-- `rd /s /q`、`rmdir /s /q`、`del /f /s /q`、`erase`（cmd 缩写）
-- `diskpart`、`format`、`cipher /w`（擦盘或格式化）
-- `find ... -delete`
-
-分析失败、超时或异常时直接判为高危（fail-safe），不会降级成“未发现风险”。其他结构化工具仍使用命令/参数关键词匹配。语义分析仍不能覆盖运行时拼接、编码混淆或脚本内部再删除的情况。
+语义分析仍不能覆盖运行时拼接、编码混淆或脚本内部再删除的情况——这些落进 `unknown`，按高危处理。
 
 每次判定会追加一行精简日志到 `$DSH_HOME/dsh-approval-popup/approvals.log`：
 
@@ -95,13 +88,16 @@ DeepSeek Harness 权限提升（sandbox escalation）审批的双界面插件，
   - 系统通知：右下角滑入、置顶但不抢焦点，点击切回 DSH，自动消失，右上角 × 可提前关闭；
   - 顶级窗口：弹出可直接审批的原生窗口。
 - **应用外提问提醒**：默认开启；Agent 提问时只用问号气泡提醒，不会弹出顶级窗口，也不会代替回答。关闭方式与审批提醒一致，直接取消勾选。
-- 六类可按需开关：
+- **操作应用审批**（独立模组）：可接管 DSH 自动电脑操作发出的审批问题；可单独开关「记住对此应用的选择」；带「预览操作应用审批」按钮。关闭接管后交回 DSH 原生审批卡片。
+- 八类可按需开关：
   - 删除文件；
   - 注册表修改；
   - 系统文件；
   - 权限与 ACL；
   - 磁盘 / 启动 / 服务；
-  - 动态执行（`Invoke-Expression` / `iex`）。
+  - 动态执行（`Invoke-Expression` / `iex` 等无法静态分析的命令）；
+  - 数据外发（上传、`git push`、远程连接等）；
+  - 进程挂起与终止（`Suspend-Process`、`pssuspend`、`kill -STOP`、`Stop-Process` 等）。
 - **常规请求颜色**：深海蓝、晴空蓝、翡翠绿、琥珀黄；应用内和系统弹窗同步使用。
 - **高危请求颜色**：固定警示红；设置中保留红色选色框并标注“默认”，但不可修改。
 - 设置保存到 `$DSH_HOME/dsh-approval-popup/settings.json`，每次审批时读取，**修改后立即生效**，无需重启。
@@ -134,7 +130,8 @@ approval/request
 - 系统窗口没有 `AcceptButton`/`CancelButton`；只有两个按钮的 `Click` 事件能写结果；初始焦点在「拒绝」。
 - 应用内弹窗没有关闭 X；遮罩、Esc 都不回答请求；只有「允许一次 / 拒绝」按钮生效；初始焦点在「拒绝」。
 - 桥接路由仅接受 loopback 请求（`127.0.0.1` / `::1`），仅接受 POST JSON。
-- 宿主会为每次 PowerShell 审批启动一次 `powershell.exe` 做 AST 分析，但**不会执行被审批的命令**；分析超时/失败会回退到关键词匹配。
+- 宿主会为每次审批启动一次 `powershell.exe` 做 AST 分析（bash / cmd 先翻译成 PowerShell），但**不会执行被审批的命令**；分析超时/失败按 `unknown` → 高危处理，不会降级。
+- 操作应用审批：宿主在 `user-questions/request` 水位接管 `intent.kind === 'approval'` 的问题，只有在用户明确点击「本会话允许」时才返回 `intent.approve` 对应的选项标签；拒绝返回 `intent.reject`；勾选「记住」时使用调用方给出的 `remember` 标签。拒绝理由通过用户插话发给模型，不写进答案批次（DSH 会把自定义文本当作拒绝）。
 - 设置写入 `$DSH_HOME/dsh-approval-popup/settings.json`；悬浮窗状态写入同目录 `floating.json`。
 - 余额查询只在内存中读取 `DEEPSEEK_API_KEY` 并请求官方接口，不写入 settings、floating.json、余额缓存或任何日志；余额缓存只保存金额、币种和时间。
 - 审批结果仍由 `dsh-user-approval` 写入会话审计日志。
@@ -174,6 +171,8 @@ node --check .\lib\index.js
 node --check .\client\client.js
 node .\test\host.test.mjs
 node .\test\client.test.mjs
+node .\test\app-approval.test.mjs
+node .\test\analyzer.test.mjs
 powershell.exe -NoProfile -Command "$null = [scriptblock]::Create((Get-Content -Raw .\lib\dialog.ps1))"
 powershell.exe -NoProfile -Command "$null = [scriptblock]::Create((Get-Content -Raw .\lib\overlay.ps1))"
 ```
@@ -185,6 +184,7 @@ powershell.exe -NoProfile -Command "$null = [scriptblock]::Create((Get-Content -
 - 对话标题/工作区取自宿主会话对象；缺失时回退到会话 ID 与进程工作目录。
 - 当前按时间顺序一次处理一个待审批项。
 - 悬浮窗仅 Windows；余额需要 `DEEPSEEK_API_KEY` 或 DSH 账号登录，二者都不可用时显示 `--`。
+- 操作应用审批依赖 DSH 的 `user-questions/request` 审批意图（`intent.kind === 'approval'`，DSH 0.3 起）；旧版 DSH 没有该类型的问题时此模组不生效。原生系统窗口只提供「允许 / 拒绝」，不支持「记住此选择」；需要记住选择请用应用内弹窗。若 CUA 配置了审批超时，超时仍由 DSH 判定为拒绝。
 
 ## 已知边界
 

@@ -338,6 +338,11 @@ public class DshMenuForm : Form {
     $script:edge = 'right'
     $script:edgeY = 0
     $script:spinAngle = 0
+    # Alert pulse for the folded tab: any pending approval / app request /
+    # question makes the circle pulse; high-risk alerts pulse red.
+    $script:alertKind = ''
+    $script:alertHigh = $false
+    $script:pulseAngle = 0
     $script:cardBounds = $null
     $script:edgeStateLoaded = $false
     # The overlay window is shown through the Win32 API, so WinForms'
@@ -584,21 +589,35 @@ public class DshMenuForm : Form {
         $centerY = $h / 2
         $active = $null -ne $state -and @(Get-ActiveSessions $state).Count -gt 0
 
+        # A pending question / escalation / app request pulses the circle in the
+        # accent colour; high-risk alerts (and every app request) pulse red.
+        $alertActive = ($script:alertKind -ne '')
+        $alertHigh = $script:alertHigh
+        $pulse = 0.0
+        if ($alertActive) {
+            $pulse = (1 + [Math]::Sin($script:pulseAngle * [Math]::PI / 180)) / 2
+        }
+        $led = $accent
+        if ($alertActive -and $alertHigh) {
+            $led = [System.Drawing.Color]::FromArgb(220, 38, 38)
+        }
+
         # Tinted tab so the rectangle reads as attached to the edge instead of
         # blending into a light desktop, plus a thin outline around the whole
-        # shape. The tint is stronger while an Agent is working.
-        $strength = if ($active) { 0.20 } else { 0.10 }
+        # shape. The tint is stronger while an Agent is working and pulses
+        # while an alert is waiting.
+        $strength = if ($alertActive) { 0.12 + 0.40 * $pulse } elseif ($active) { 0.20 } else { 0.10 }
         $tint = [System.Drawing.Color]::FromArgb(
             255,
-            [int](255 - (255 - $accent.R) * $strength),
-            [int](255 - (255 - $accent.G) * $strength),
-            [int](255 - (255 - $accent.B) * $strength)
+            [int](255 - (255 - $led.R) * $strength),
+            [int](255 - (255 - $led.G) * $strength),
+            [int](255 - (255 - $led.B) * $strength)
         )
         $shape = Get-EdgeShapePath
         $tintBrush = New-Object System.Drawing.SolidBrush($tint)
         $g.FillPath($tintBrush, $shape)
         $tintBrush.Dispose()
-        $outline = New-Object System.Drawing.Pen([System.Drawing.Color]::FromArgb(150, $accent.R, $accent.G, $accent.B), [float](1.2 * $scale))
+        $outline = New-Object System.Drawing.Pen([System.Drawing.Color]::FromArgb(150, $led.R, $led.G, $led.B), [float](1.2 * $scale))
         $g.DrawPath($outline, $shape)
         $outline.Dispose()
         $shape.Dispose()
@@ -618,7 +637,15 @@ public class DshMenuForm : Form {
             [float]($h - $inset * 2),
             [float]($h - $inset * 2)
         )
-        if (-not $active) {
+        if ($alertActive) {
+            # Soft glow ring that breathes with the pulse.
+            $glowAlpha = [int](40 + 120 * $pulse)
+            $glowWidth = [float]((2.5 + 4.0 * $pulse) * $scale)
+            $glowPen = New-Object System.Drawing.Pen([System.Drawing.Color]::FromArgb($glowAlpha, $led.R, $led.G, $led.B), $glowWidth)
+            $g.DrawEllipse($glowPen, $ringRect)
+            $glowPen.Dispose()
+        }
+        if (-not $active -and -not $alertActive) {
             $pen = New-Object System.Drawing.Pen($accent, [float](2.0 * $scale))
             $g.DrawEllipse($pen, $ringRect)
             $pen.Dispose()
@@ -626,18 +653,23 @@ public class DshMenuForm : Form {
         else {
             # A faint full ring keeps the circle readable, while three clearly
             # separated bands sweep around it. Each band is a bright head with a
-            # short fading tail.
-            $basePen = New-Object System.Drawing.Pen([System.Drawing.Color]::FromArgb(45, $accent.R, $accent.G, $accent.B), [float](1.6 * $scale))
+            # short fading tail. While an alert is pending the bands brighten
+            # and dim with the pulse and switch to the alert colour.
+            $ringAlpha = if ($alertActive) { [int](70 + 150 * $pulse) } else { 45 }
+            $ringWidthFactor = if ($alertActive) { 1.8 + 1.8 * $pulse } else { 1.6 }
+            $ringWidth = [float]($ringWidthFactor * $scale)
+            $basePen = New-Object System.Drawing.Pen([System.Drawing.Color]::FromArgb($ringAlpha, $led.R, $led.G, $led.B), $ringWidth)
             $g.DrawEllipse($basePen, $ringRect)
             $basePen.Dispose()
+            $bandFactor = if ($alertActive) { 0.45 + 0.55 * $pulse } else { 1.0 }
             for ($band = 0; $band -lt 3; $band++) {
                 $head = ($script:spinAngle + $band * 120) % 360
                 for ($tail = 0; $tail -lt 6; $tail++) {
-                    $alpha = [int](255 - $tail * 40)
+                    $alpha = [int]((255 - $tail * 40) * $bandFactor)
                     if ($alpha -lt 30) { continue }
                     $start = $head - $tail * 8
                     $width = [float]([Math]::Max(1.0, (4.2 - $tail * 0.6) * $scale))
-                    $pen = New-Object System.Drawing.Pen([System.Drawing.Color]::FromArgb($alpha, $accent.R, $accent.G, $accent.B), $width)
+                    $pen = New-Object System.Drawing.Pen([System.Drawing.Color]::FromArgb($alpha, $led.R, $led.G, $led.B), $width)
                     $pen.StartCap = [System.Drawing.Drawing2D.LineCap]::Round
                     $pen.EndCap = [System.Drawing.Drawing2D.LineCap]::Round
                     $g.DrawArc($pen, $ringRect, $start, 20)
@@ -806,6 +838,15 @@ public class DshMenuForm : Form {
 
     function Apply-State($state) {
         $script:state = $state
+        $alert = $state.alert
+        if ($null -ne $alert -and -not [string]::IsNullOrWhiteSpace([string]$alert.kind)) {
+            $script:alertKind = [string]$alert.kind
+            $script:alertHigh = ($alert.highRisk -eq $true)
+        }
+        else {
+            $script:alertKind = ''
+            $script:alertHigh = $false
+        }
         $visible = ($state.enabled -eq $true) -and (($state.condition -eq 'always') -or ($state.appVisible -ne $true))
         if (-not $visible) {
             Hide-Menu
@@ -907,8 +948,10 @@ public class DshMenuForm : Form {
     $spin.Add_Tick({
         if (-not $script:edgeHidden) { return }
         if ($null -eq $script:state) { return }
-        if (@(Get-ActiveSessions $script:state).Count -eq 0) { return }
+        $alertActive = ($script:alertKind -ne '')
+        if (-not $alertActive -and @(Get-ActiveSessions $script:state).Count -eq 0) { return }
         $script:spinAngle = ($script:spinAngle + 7) % 360
+        if ($alertActive) { $script:pulseAngle = ($script:pulseAngle + 11) % 360 }
         $form.Invalidate()
     })
 
@@ -1081,6 +1124,7 @@ public class DshMenuForm : Form {
             'preview-normal' { return (Get-Label 'previewNormal' 'Preview normal reminder') }
             'preview-high' { return (Get-Label 'previewHighRisk' 'Preview high-risk reminder') }
             'preview-question' { return (Get-Label 'previewQuestion' 'Preview question reminder') }
+            'preview-app' { return (Get-Label 'previewApp' 'Preview app operation approval') }
         }
         return ''
     }
@@ -1100,7 +1144,8 @@ public class DshMenuForm : Form {
             @{ sep = $true },
             @{ id = 'preview-normal' },
             @{ id = 'preview-high' },
-            @{ id = 'preview-question' }
+            @{ id = 'preview-question' },
+            @{ id = 'preview-app' }
         )
         $rows = @()
         $width = [int](210 * $scale)
@@ -1144,6 +1189,7 @@ public class DshMenuForm : Form {
             'preview-normal' { Send-OverlayCommand 'preview' 'normal' }
             'preview-high' { Send-OverlayCommand 'preview' 'highRisk' }
             'preview-question' { Send-OverlayCommand 'preview' 'question' }
+            'preview-app' { Send-OverlayCommand 'preview' 'app' }
         }
     }
 
