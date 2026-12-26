@@ -67,6 +67,14 @@ assert.equal(typeof overlay.component, 'function');
 assert.equal(settings.options.id, 'approval-popup');
 assert.equal(settings.options.label(), 'settings.title');
 assert.equal(typeof settings.component, 'function');
+const appSettings = registrations.find(
+  (entry) => entry.options.name === 'settings.section' && entry.options.id === 'approval-popup-app'
+);
+assert.ok(appSettings, 'app operation approvals have their own settings page');
+assert.equal(typeof appSettings.component, 'function');
+assert.equal(appSettings.options.label(), 'appPage.title');
+assert.ok(code.includes('appPage.sound'), 'the app settings page exposes its own sound settings');
+assert.ok(code.includes('appPage.style'), 'the app settings page exposes its own style settings');
 
 assert.ok(code.includes('/dsh-approval-popup/poll'));
 assert.ok(code.includes('/dsh-approval-popup/answer'));

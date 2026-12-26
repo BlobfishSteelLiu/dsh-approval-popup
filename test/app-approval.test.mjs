@@ -251,15 +251,91 @@ function appRequest(overrides = {}) {
   assert.equal(got.value.settings.appApprovalEnabled, true);
   assert.equal(got.value.settings.appApprovalRemember, true);
   assert.equal(got.value.settings.process, true);
+  assert.equal(got.value.settings.appSoundEnabled, true);
+  assert.equal(got.value.settings.appSound, 'rise');
+  assert.equal(got.value.settings.appSoundVolume, 50);
+  assert.equal(got.value.settings.appAccent, 'theme');
+  assert.equal(got.value.settings.appTheme, 'follow');
   const saved = await call(host.route, '/dsh-approval-popup/settings/set', {
-    settings: { ...got.value.settings, appApprovalEnabled: false, process: false }
+    settings: {
+      ...got.value.settings,
+      appApprovalEnabled: false,
+      process: false,
+      appAccent: 'emerald',
+      appTheme: 'dark',
+      appSound: 'low',
+      appSoundVolume: '35',
+      appSoundEnabled: false
+    }
   });
   assert.equal(saved.status, 200);
   assert.equal(saved.value.settings.appApprovalEnabled, false);
   assert.equal(saved.value.settings.process, false);
+  assert.equal(saved.value.settings.appAccent, 'emerald');
+  assert.equal(saved.value.settings.appTheme, 'dark');
+  assert.equal(saved.value.settings.appSound, 'low');
+  assert.equal(saved.value.settings.appSoundVolume, 35);
+  assert.equal(saved.value.settings.appSoundEnabled, false);
   const again = await call(host.route, '/dsh-approval-popup/settings/get', {});
   assert.equal(again.value.settings.appApprovalEnabled, false);
   assert.equal(again.value.settings.process, false);
+  assert.equal(again.value.settings.appAccent, 'emerald');
+  assert.equal(again.value.settings.appTheme, 'dark');
+  assert.equal(again.value.settings.appSound, 'low');
+}
+
+// 11. App approvals use their own accent and light/dark settings, not the
+//     escalation theme. Invalid values fall back safely.
+{
+  writeFileSync(
+    settingsPath,
+    JSON.stringify({
+      enabled: true,
+      outside: 'off',
+      accent: 'skyBlue',
+      theme: 'light',
+      appAccent: 'emerald',
+      appTheme: 'dark',
+      appApprovalEnabled: true
+    }),
+    'utf8'
+  );
+  const a = appRequest();
+  const answer = questionListener(a.request, a.next);
+  const poll = await call(host.route, '/dsh-approval-popup/poll', { visible: true });
+  assert.equal(poll.value.pending.accent.hex, '#059669', 'app accent overrides the escalation accent');
+  assert.equal(poll.value.pending.theme, 'dark', 'app theme overrides the escalation theme');
+  assert.equal(poll.value.pending.highRisk, false);
+  await call(host.route, '/dsh-approval-popup/answer', { key: poll.value.pending.key, outcome: 'rejected' });
+  await answer;
+
+  const preview = await call(host.route, '/dsh-approval-popup/preview', { kind: 'app' });
+  assert.equal(preview.status, 200);
+  const previewPoll = await call(host.route, '/dsh-approval-popup/poll', { visible: true });
+  assert.equal(previewPoll.value.pending.accent.hex, '#059669');
+  assert.equal(previewPoll.value.pending.theme, 'dark');
+  await call(host.route, '/dsh-approval-popup/answer', { key: previewPoll.value.pending.key, outcome: 'rejected' });
+
+  writeFileSync(
+    settingsPath,
+    JSON.stringify({
+      enabled: true,
+      outside: 'off',
+      accent: 'skyBlue',
+      theme: 'light',
+      appAccent: 'theme',
+      appTheme: 'follow',
+      appApprovalEnabled: true
+    }),
+    'utf8'
+  );
+  const b = appRequest();
+  const answerB = questionListener(b.request, b.next);
+  const pollB = await call(host.route, '/dsh-approval-popup/poll', { visible: true });
+  assert.equal(pollB.value.pending.accent.hex, '#0EA5E9', 'theme mode follows the escalation accent');
+  assert.equal(pollB.value.pending.theme, 'light', 'follow mode uses the escalation theme');
+  await call(host.route, '/dsh-approval-popup/answer', { key: pollB.value.pending.key, outcome: 'rejected' });
+  await answerB;
 }
 
 rmSync(HOME, { recursive: true, force: true });
