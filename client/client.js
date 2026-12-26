@@ -183,7 +183,7 @@ window.__ModuleLoader__.load({
 			"app.remember": "记住对此应用的选择（后续会话沿用）",
 			"app.noCode": "不显示原始命令",
 			"appPage.title": "操作应用审批",
-			"appPage.desc": "模型申请操作应用（自动电脑操作）时的独立设置：有自己的提示音和弹窗样式，不影响权限提升审批。",
+			"appPage.desc": "模型申请操作应用（自动电脑操作）时的独立模块：有独立的提示音和弹窗样式，不影响权限提升审批。",
 			"appPage.style": "弹窗样式",
 			"appPage.styleAccent": "强调色",
 			"appPage.styleAccent.theme": "跟随主题色",
@@ -364,7 +364,7 @@ window.__ModuleLoader__.load({
 			"app.remember": "Remember this choice for this app (later sessions too)",
 			"app.noCode": "No raw command is shown",
 			"appPage.title": "App operation approvals",
-			"appPage.desc": "Separate settings for when the model asks to operate an app with computer control: its own sound and dialog style, independent of escalation approvals.",
+			"appPage.desc": "An independent module inside this page for when the model asks to operate an app with computer control: its own sound and dialog style, separate from escalation approvals.",
 			"appPage.style": "Dialog style",
 			"appPage.styleAccent": "Accent color",
 			"appPage.styleAccent.theme": "Follow accent color",
@@ -1940,6 +1940,18 @@ window.__ModuleLoader__.load({
 				return h("div", { style: settingsStyles.root }, t("settings.loading"));
 			}
 
+			const appEnabled = settings.appApprovalEnabled !== false;
+			const appThemeAccent = ACCENT_OPTIONS.find((option) => option.id === settings.accent) ?? ACCENT_OPTIONS[0];
+			const appAccentChoices = [
+				{ id: "theme", hex: appThemeAccent.hex, labelKey: "appPage.styleAccent.theme" },
+				...ACCENT_OPTIONS
+			];
+			const appThemeChoices = [
+				{ id: "follow", labelKey: "appPage.styleTheme.follow" },
+				{ id: "light", labelKey: "appPage.styleTheme.light" },
+				{ id: "dark", labelKey: "appPage.styleTheme.dark" }
+			];
+
 			return h(
 				"div",
 				{ style: settingsStyles.root },
@@ -2142,6 +2154,146 @@ window.__ModuleLoader__.load({
 						{ type: "button", style: settingsStyles.soundPreview, onClick: () => requestPreview("question") },
 						t("settings.preview.question")
 					)
+				),
+				h("h4", { style: settingsStyles.sectionTitle }, t("appPage.title")),
+				h("p", { style: settingsStyles.desc }, t("appPage.desc")),
+				h("p", { style: settingsStyles.hint }, t("settings.app.hint")),
+				h(
+					"div",
+					{ style: settingsStyles.card },
+					h(
+						"div",
+						{ style: { ...settingsStyles.settingRow, borderTop: "none" } },
+						h(
+							"span",
+							{ style: settingsStyles.text },
+							h("span", { style: settingsStyles.label }, t("settings.app.enabled")),
+							h("span", { style: settingsStyles.hint }, t("settings.app.enabledDesc"))
+						),
+						h(ToggleSwitch, {
+							checked: appEnabled,
+							onChange: (value) => update("appApprovalEnabled", value)
+						})
+					),
+					h(
+						"div",
+						{ style: settingsStyles.settingRow },
+						h(
+							"span",
+							{ style: settingsStyles.text },
+							h("span", { style: settingsStyles.label }, t("settings.app.remember")),
+							h("span", { style: settingsStyles.hint }, t("settings.app.rememberDesc"))
+						),
+						h(ToggleSwitch, {
+							checked: settings.appApprovalRemember !== false,
+							disabled: !appEnabled,
+							onChange: (value) => update("appApprovalRemember", value)
+						})
+					)
+				),
+				h("div", { style: settingsStyles.groupTitle }, t("appPage.style")),
+				h(
+					"div",
+					{ style: settingsStyles.card },
+					h(
+						"div",
+						{
+							style: {
+								...settingsStyles.settingRow,
+								borderTop: "none",
+								flexDirection: "column",
+								alignItems: "stretch",
+								gap: 8,
+								opacity: appEnabled ? 1 : 0.55
+							}
+						},
+						h(
+							"span",
+							{ style: settingsStyles.text },
+							h("span", { style: settingsStyles.label }, t("appPage.styleAccent")),
+							h("span", { style: settingsStyles.hint }, t("appPage.styleAccentDesc"))
+						),
+						h(
+							"div",
+							{ style: settingsStyles.swatchRow, role: "radiogroup" },
+							appAccentChoices.map((option) => {
+								const selected = (settings.appAccent ?? "theme") === option.id;
+								return h(
+									"button",
+									{
+										key: option.id,
+										type: "button",
+										role: "radio",
+										"aria-checked": selected,
+										disabled: !appEnabled,
+										style: {
+											...settingsStyles.swatch,
+											...(selected ? settingsStyles.swatchSelected : null)
+										},
+										onClick: () => update("appAccent", option.id)
+									},
+									h("span", {
+										style: {
+											...settingsStyles.swatchDot,
+											background: option.hex,
+											...(option.id === "theme"
+												? { backgroundImage: "linear-gradient(135deg, #fff 0 45%, #94a3b8 45% 55%, #fff 55% 100%)" }
+												: null)
+										}
+									}),
+									h("span", { style: settingsStyles.swatchLabel }, t(option.labelKey))
+								);
+							})
+						),
+						h("span", { style: { ...settingsStyles.label, marginTop: 8 } }, t("appPage.styleTheme")),
+						h(
+							"div",
+							{ style: settingsStyles.themeGrid, role: "radiogroup" },
+							appThemeChoices.map((option) => {
+								const selected = (settings.appTheme ?? "follow") === option.id;
+								return h(
+									"button",
+									{
+										key: option.id,
+										type: "button",
+										role: "radio",
+										"aria-checked": selected,
+										disabled: !appEnabled,
+										style: {
+											...settingsStyles.choiceCard,
+											minHeight: 54,
+											...(selected ? settingsStyles.choiceCardSelected : null)
+										},
+										onClick: () => update("appTheme", option.id)
+									},
+									h("span", { style: settingsStyles.choiceTitle }, t(option.labelKey))
+								);
+							})
+						)
+					),
+					h(
+						"div",
+						{ style: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: 10, marginTop: 8 } },
+						h(
+							"button",
+							{
+								type: "button",
+								disabled: !appEnabled,
+								style: {
+									...settingsStyles.soundPreview,
+									...(!appEnabled ? { opacity: 0.55, cursor: "default" } : null)
+								},
+								onClick: () => requestPreview("app")
+							},
+							t("settings.app.preview")
+						)
+					)
+				),
+				h("div", { style: settingsStyles.groupTitle }, t("appPage.sound")),
+				h(
+					"div",
+					{ style: settingsStyles.card },
+					soundRow("appPage.sound", "appPage.soundDesc", "appSound", "appSoundEnabled", "appSoundVolume", true)
 				),
 				h("h4", { style: settingsStyles.sectionTitle }, t("settings.section.floating")),
 				h(
@@ -2447,313 +2599,6 @@ window.__ModuleLoader__.load({
 			);
 		}
 
-		/**
-		 * Standalone settings page for app-operation approvals. Accent, light/dark
-		 * and sound are independent from escalation approvals.
-		 */
-		function AppSettingsPage({ t }) {
-			const [settings, setSettings] = useState(null);
-			const [status, setStatus] = useState("");
-			const settingsRef = useRef(null);
-			const writeState = useRef({ running: false, dirty: false });
-			const writeSeq = useRef(0);
-			const applySettings = (next) => {
-				settingsRef.current = next;
-				setSettings(next);
-			};
-			const scheduleWrite = () => {
-				const state = writeState.current;
-				state.dirty = true;
-				if (state.running) return;
-				state.running = true;
-				const drain = async () => {
-					while (state.dirty) {
-						state.dirty = false;
-						const payload = settingsRef.current;
-						const seq = (writeSeq.current += 1);
-						try {
-							const response = await fetch("/dsh-approval-popup/settings/set", {
-								method: "POST",
-								headers: { "content-type": "application/json" },
-								body: JSON.stringify({ settings: payload })
-							});
-							const body = await response.json();
-							if (!response.ok || body?.ok !== true) throw new Error("save failed");
-							if (!state.dirty && seq === writeSeq.current) {
-								applySettings(body.settings);
-								setStatus(t("settings.saved"));
-							}
-						} catch {
-							if (!state.dirty && seq === writeSeq.current) setStatus(t("settings.error"));
-						}
-					}
-					state.running = false;
-				};
-				drain();
-			};
-			useEffect(() => {
-				let stopped = false;
-				fetch("/dsh-approval-popup/settings/get", {
-					method: "POST",
-					headers: { "content-type": "application/json" },
-					body: "{}"
-				})
-					.then((response) => response.json())
-					.then((body) => {
-						if (stopped) return;
-						if (body?.ok === true) applySettings(body.settings);
-						else setStatus(t("settings.error"));
-					})
-					.catch(() => {
-						if (!stopped) setStatus(t("settings.error"));
-					});
-				return () => {
-					stopped = true;
-				};
-			}, []);
-			const update = (key, value) => {
-				const current = settingsRef.current;
-				if (current === null) return;
-				applySettings({ ...current, [key]: value });
-				setStatus(t("settings.saving"));
-				scheduleWrite();
-			};
-			const previewSound = async (sound, volume) => {
-				try {
-					await fetch("/dsh-approval-popup/sound/preview", {
-						method: "POST",
-						headers: { "content-type": "application/json" },
-						body: JSON.stringify({ sound, volume })
-					});
-				} catch {
-					// Preview is best effort.
-				}
-			};
-			const requestPreviewApp = async () => {
-				try {
-					const response = await fetch("/dsh-approval-popup/preview", {
-						method: "POST",
-						headers: { "content-type": "application/json" },
-						body: JSON.stringify({ kind: "app" })
-					});
-					if (!response.ok) {
-						setStatus(t("settings.preview.busy"));
-						return;
-					}
-					setStatus("");
-				} catch {
-					setStatus(t("settings.preview.busy"));
-				}
-			};
-			if (settings === null) {
-				return h("div", { style: settingsStyles.root }, t("settings.loading"));
-			}
-			const appEnabled = settings.appApprovalEnabled !== false;
-			const themeAccent = ACCENT_OPTIONS.find((option) => option.id === settings.accent) ?? ACCENT_OPTIONS[0];
-			const accentChoices = [
-				{ id: "theme", hex: themeAccent.hex, labelKey: "appPage.styleAccent.theme" },
-				...ACCENT_OPTIONS
-			];
-			const themeChoices = [
-				{ id: "follow", labelKey: "appPage.styleTheme.follow" },
-				{ id: "light", labelKey: "appPage.styleTheme.light" },
-				{ id: "dark", labelKey: "appPage.styleTheme.dark" }
-			];
-			return h(
-				"div",
-				{ style: settingsStyles.root },
-				h("h3", { style: settingsStyles.title }, t("appPage.title")),
-				h("p", { style: settingsStyles.desc }, t("appPage.desc")),
-				h("p", { style: settingsStyles.hint }, t("settings.app.hint")),
-				h("h4", { style: settingsStyles.sectionTitle }, t("settings.app.enabled")),
-				h(
-					"div",
-					{ style: settingsStyles.card },
-					h(
-						"div",
-						{ style: { ...settingsStyles.settingRow, borderTop: "none" } },
-						h(
-							"span",
-							{ style: settingsStyles.text },
-							h("span", { style: settingsStyles.label }, t("settings.app.enabled")),
-							h("span", { style: settingsStyles.hint }, t("settings.app.enabledDesc"))
-						),
-						h(ToggleSwitch, {
-							checked: appEnabled,
-							onChange: (value) => update("appApprovalEnabled", value)
-						})
-					),
-					h(
-						"div",
-						{ style: settingsStyles.settingRow },
-						h(
-							"span",
-							{ style: settingsStyles.text },
-							h("span", { style: settingsStyles.label }, t("settings.app.remember")),
-							h("span", { style: settingsStyles.hint }, t("settings.app.rememberDesc"))
-						),
-						h(ToggleSwitch, {
-							checked: settings.appApprovalRemember !== false,
-							disabled: !appEnabled,
-							onChange: (value) => update("appApprovalRemember", value)
-						})
-					)
-				),
-				h("h4", { style: settingsStyles.sectionTitle }, t("appPage.style")),
-				h(
-					"div",
-					{ style: settingsStyles.card },
-					h(
-						"div",
-						{
-							style: {
-								...settingsStyles.settingRow,
-								borderTop: "none",
-								flexDirection: "column",
-								alignItems: "stretch",
-								gap: 8,
-								opacity: appEnabled ? 1 : 0.55
-							}
-						},
-						h(
-							"span",
-							{ style: settingsStyles.text },
-							h("span", { style: settingsStyles.label }, t("appPage.styleAccent")),
-							h("span", { style: settingsStyles.hint }, t("appPage.styleAccentDesc"))
-						),
-						h(
-							"div",
-							{ style: settingsStyles.swatchRow, role: "radiogroup" },
-							accentChoices.map((option) => {
-								const selected = (settings.appAccent ?? "theme") === option.id;
-								return h(
-									"button",
-									{
-										key: option.id,
-										type: "button",
-										role: "radio",
-										"aria-checked": selected,
-										disabled: !appEnabled,
-										style: {
-											...settingsStyles.swatch,
-											...(selected ? settingsStyles.swatchSelected : null)
-										},
-										onClick: () => update("appAccent", option.id)
-									},
-									h("span", {
-										style: {
-											...settingsStyles.swatchDot,
-											background: option.hex,
-											...(option.id === "theme"
-												? { backgroundImage: "linear-gradient(135deg, #fff 0 45%, #94a3b8 45% 55%, #fff 55% 100%)" }
-												: null)
-										}
-									}),
-									h("span", { style: settingsStyles.swatchLabel }, t(option.labelKey))
-								);
-							})
-						),
-						h(
-							"span",
-							{ style: { ...settingsStyles.label, marginTop: 8 } },
-							t("appPage.styleTheme")
-						),
-						h(
-							"div",
-							{ style: settingsStyles.themeGrid, role: "radiogroup" },
-							themeChoices.map((option) => {
-								const selected = (settings.appTheme ?? "follow") === option.id;
-								return h(
-									"button",
-									{
-										key: option.id,
-										type: "button",
-										role: "radio",
-										"aria-checked": selected,
-										disabled: !appEnabled,
-										style: {
-											...settingsStyles.choiceCard,
-											minHeight: 54,
-											...(selected ? settingsStyles.choiceCardSelected : null)
-										},
-										onClick: () => update("appTheme", option.id)
-									},
-									h("span", { style: settingsStyles.choiceTitle }, t(option.labelKey))
-								);
-							})
-						)
-					),
-					h(
-						"div",
-						{ style: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: 10, marginTop: 8 } },
-						h(
-							"button",
-							{
-								type: "button",
-								disabled: !appEnabled,
-								style: {
-									...settingsStyles.soundPreview,
-									...(!appEnabled ? { opacity: 0.55, cursor: "default" } : null)
-								},
-								onClick: requestPreviewApp
-							},
-							t("settings.app.preview")
-						)
-					)
-				),
-				h("h4", { style: settingsStyles.sectionTitle }, t("appPage.sound")),
-				h(
-					"div",
-					{ style: settingsStyles.card },
-					h(
-						"div",
-						{
-							style: {
-								...settingsStyles.settingRow,
-								borderTop: "none",
-								flexDirection: "column",
-								alignItems: "stretch",
-								gap: 10
-							}
-						},
-						h(
-							"div",
-							{
-								style: {
-									display: "flex",
-									alignItems: "center",
-									justifyContent: "space-between",
-									gap: 12
-								}
-							},
-							h(
-								"span",
-								{ style: settingsStyles.text },
-								h("span", { style: settingsStyles.label }, t("appPage.sound")),
-								h("span", { style: settingsStyles.hint }, t("appPage.soundDesc"))
-							),
-							h(ToggleSwitch, {
-								checked: settings.appSoundEnabled !== false,
-								onChange: (value) => update("appSoundEnabled", value)
-							})
-						),
-						h(SoundPicker, {
-							t,
-							value: settings.appSound ?? "rise",
-							volume: settings.appSoundVolume ?? 50,
-							disabled: !appEnabled || settings.appSoundEnabled === false,
-							onChange: (value) => update("appSound", value),
-							onVolume: (value) =>
-								update("appSoundVolume", Math.min(100, Math.max(0, Math.round(value)))),
-							onPreview: previewSound
-						})
-					)
-				),
-				h("p", { style: settingsStyles.hint }, t("appPage.save")),
-				h("div", { style: settingsStyles.status }, status)
-			);
-		}
-
 		const panelStyles = {
 			overlay: {
 				position: "fixed",
@@ -2855,18 +2700,6 @@ window.__ModuleLoader__.load({
 						locale: NS
 					},
 					SettingsPage
-				)
-			);
-			ctx.slots.inject("settings.section", () =>
-				ctx.slots.register(
-					{
-						name: "settings.section",
-						id: "approval-popup-app",
-						order: 3,
-						label: () => t("appPage.title"),
-						locale: NS
-					},
-					AppSettingsPage
 				)
 			);
 		}

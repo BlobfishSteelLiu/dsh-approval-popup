@@ -67,14 +67,15 @@ assert.equal(typeof overlay.component, 'function');
 assert.equal(settings.options.id, 'approval-popup');
 assert.equal(settings.options.label(), 'settings.title');
 assert.equal(typeof settings.component, 'function');
-const appSettings = registrations.find(
-  (entry) => entry.options.name === 'settings.section' && entry.options.id === 'approval-popup-app'
+assert.equal(
+  registrations.filter((entry) => entry.options.name === 'settings.section').length,
+  1,
+  'app operation approval settings live inside the approval page, not on a separate page'
 );
-assert.ok(appSettings, 'app operation approvals have their own settings page');
-assert.equal(typeof appSettings.component, 'function');
-assert.equal(appSettings.options.label(), 'appPage.title');
-assert.ok(code.includes('appPage.sound'), 'the app settings page exposes its own sound settings');
-assert.ok(code.includes('appPage.style'), 'the app settings page exposes its own style settings');
+assert.ok(!code.includes('approval-popup-app'), 'no second settings section is registered');
+assert.ok(code.includes('update("appAccent"'), 'the approval page has its own app accent control');
+assert.ok(code.includes('update("appTheme"'), 'the approval page has its own app theme control');
+assert.ok(code.includes('"appSound"') && code.includes('"appSoundVolume"'), 'the approval page has its own app sound control');
 
 assert.ok(code.includes('/dsh-approval-popup/poll'));
 assert.ok(code.includes('/dsh-approval-popup/answer'));
