@@ -144,6 +144,7 @@ window.__ModuleLoader__.load({
 			"settings.preview.close": "关闭预览",
 			"dialog.addReason": "填写拒绝理由",
 			"dialog.hideReason": "收起拒绝理由",
+			"dialog.reasonLabel": "拒绝理由（可选）",
 			"dialog.reasonPlaceholder": "可选，告诉 Agent 为什么拒绝",
 			"dialog.command": "原始命令",
 			"dialog.agentReason": "Agent 复核意见",
@@ -324,6 +325,7 @@ window.__ModuleLoader__.load({
 			"settings.preview.close": "Close preview",
 			"dialog.addReason": "Add rejection reason",
 			"dialog.hideReason": "Hide reason",
+			"dialog.reasonLabel": "Rejection reason (optional)",
 			"dialog.reasonPlaceholder": "Optional: tell the Agent why you reject",
 			"dialog.command": "Raw command",
 			"dialog.agentReason": "Agent review",
@@ -380,7 +382,9 @@ window.__ModuleLoader__.load({
 			overlay: {
 				position: "fixed",
 				inset: 0,
-				zIndex: 10000,
+				// Above the DSH settings modal so a preview started from a settings
+				// page is actually visible.
+				zIndex: 2147483000,
 				display: "flex",
 				alignItems: "center",
 				justifyContent: "center",
@@ -1050,48 +1054,41 @@ window.__ModuleLoader__.load({
 									t("app.remember")
 								)
 							: null,
+						// The rejection-reason entry is always visible (including in
+						// previews), instead of hiding behind a small toggle link.
 						h(
-									"div",
-									{ style: { display: "flex", flexDirection: "column", gap: 6, marginTop: 8 } },
-									h(
-										"button",
-										{
-											type: "button",
-											onClick: () => setShowReason((value) => !value),
-											style: {
-												alignSelf: "flex-start",
-												border: "none",
-												background: "transparent",
-												color: light ? "#475569" : "#cbd5e1",
-												font: "inherit",
-												fontSize: 12,
-												cursor: "pointer",
-												padding: 0
-											}
-										},
-										showReason ? t("dialog.hideReason") : t("dialog.addReason")
-									),
-									showReason
-										? h("textarea", {
-												value: reasonText,
-												onChange: (event) => setReasonText(event.currentTarget.value.slice(0, 500)),
-												placeholder: t("dialog.reasonPlaceholder"),
-												rows: 2,
-												style: {
-													width: "100%",
-													resize: "vertical",
-													borderRadius: 8,
-													border: "1px solid #cbd5e1",
-													padding: "8px 10px",
-													background: light ? "#ffffff" : "rgba(15, 23, 42, 0.55)",
-													color: light ? "#0f172a" : "#e2e8f0",
-													font: "inherit",
-													fontSize: 12,
-													boxSizing: "border-box"
-												}
-											})
-										: null
-								),
+							"div",
+							{ style: { display: "flex", flexDirection: "column", gap: 6, marginTop: 8 } },
+							h(
+								"label",
+								{
+									style: {
+										fontSize: 12,
+										fontWeight: 600,
+										color: light ? "#475569" : "#cbd5e1"
+									}
+								},
+								t("dialog.reasonLabel")
+							),
+							h("textarea", {
+								value: reasonText,
+								onChange: (event) => setReasonText(event.currentTarget.value.slice(0, 500)),
+								placeholder: t("dialog.reasonPlaceholder"),
+								rows: 2,
+								style: {
+									width: "100%",
+									resize: "vertical",
+									borderRadius: 8,
+									border: "1px solid #cbd5e1",
+									padding: "8px 10px",
+									background: light ? "#ffffff" : "rgba(15, 23, 42, 0.55)",
+									color: light ? "#0f172a" : "#e2e8f0",
+									font: "inherit",
+									fontSize: 12,
+									boxSizing: "border-box"
+								}
+							})
+						),
 						h(
 							"div",
 							{ style: styles.meta },

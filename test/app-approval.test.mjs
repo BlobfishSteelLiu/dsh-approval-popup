@@ -15,7 +15,12 @@ function install() {
   const listeners = [];
   const ctx = {
     webServer: { register(value) { route = value; return () => {}; } },
-    get() { return undefined; },
+    get(name) {
+      if (name === 'sessionTitle') {
+        return { get: (session) => (session && session.currentTitle ? { title: session.currentTitle } : undefined) };
+      }
+      return undefined;
+    },
     effect(fn) { return fn(); },
     on(event, listener, options) { listeners.push({ event, listener, options }); return () => {}; }
   };
@@ -116,6 +121,25 @@ function appRequest(overrides = {}) {
   await sleep(240);
   const cleared = JSON.parse(readFileSync(floatingPath, 'utf8'));
   assert.equal(cleared.alert, null, 'alert clears after the request is answered');
+}
+
+// 1b. A request that arrives before the generated session title is known must
+// switch from the raw session id to the real title once the title event lands.
+{
+  const session = { id: 'session-title-test', workspace: 'E:\\DSH', seq: 0 };
+  const controller = new AbortController();
+  const agent = { session, steer() {} };
+  const a = appRequest({ agent, signal: controller.signal });
+  const answer = questionListener(a.request, () => Promise.resolve({}));
+  let poll = await call(host.route, '/dsh-approval-popup/poll', { visible: true });
+  assert.equal(poll.value.pending.title, 'session-title-test', 'no title yet: falls back to the id');
+  session.currentTitle = '整理下载目录';
+  const sessionListener = host.listeners.find((entry) => entry.event === 'session/event').listener;
+  sessionListener(session, { type: 'turn/start', data: { turn: 1 } });
+  poll = await call(host.route, '/dsh-approval-popup/poll', { visible: true });
+  assert.equal(poll.value.pending.title, '整理下载目录', 'the pending dialog picks up the resolved title');
+  await call(host.route, '/dsh-approval-popup/answer', { key: poll.value.pending.key, outcome: 'rejected' });
+  await answer;
 }
 
 // 2. Remember + rejection reason: "Always deny" is the selected label, and the
