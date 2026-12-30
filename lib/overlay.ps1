@@ -299,7 +299,18 @@ public class DshMenuForm : Form {
     $commandPath = Join-Path $dshHome 'dsh-approval-popup\overlay-command.json'
     $pidPath = Join-Path $dshHome 'dsh-approval-popup\overlay.pid'
     # Lets the host ask "is an overlay already running?" before spawning another.
-    try { [IO.File]::WriteAllText($pidPath, [string]$PID, (New-Object Text.UTF8Encoding($false))) } catch {}
+    # The file holds two lines: the pid and a unix-ms heartbeat refreshed by
+    # the poll timer. Without the heartbeat a stale pid reused by an unrelated
+    # process would make the host believe an overlay is still alive forever.
+    $script:pidBeatAt = 0
+    function Write-OverlayPid {
+        $stamp = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
+        try {
+            [IO.File]::WriteAllText($pidPath, ("{0}`n{1}" -f $PID, $stamp), (New-Object Text.UTF8Encoding($false)))
+            $script:pidBeatAt = $stamp
+        } catch {}
+    }
+    Write-OverlayPid
     # Start from wall-clock milliseconds so a restarted overlay never reuses a
     # sequence number the host has already consumed.
     $script:commandSeq = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
@@ -882,6 +893,9 @@ public class DshMenuForm : Form {
     $poll.Interval = 700
     $poll.Add_Tick({
         try {
+            # Heartbeat: the host only trusts overlay.pid while it is fresh.
+            $beatNow = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
+            if (($beatNow - $script:pidBeatAt) -gt 2000) { Write-OverlayPid }
             # Reload the script when it changes on disk, so a Beta fix does not
             # require restarting DSH together with its long-lived overlay.
             if ($null -ne $script:scriptStamp) {
